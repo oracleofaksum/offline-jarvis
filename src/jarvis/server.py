@@ -23,6 +23,15 @@ from .chat import ChatService
 from .ingest import DocumentStore, IngestionError, IngestionPipeline
 from .llm import LLMUnavailableError, OllamaClient, ram_available_mb
 from .rag import HybridRetriever, LanceVectorStore, RetrievalEncoder, summarize_document
+from .security import (
+    InjectionDetector,
+    PIIRedactor,
+    Permission,
+    PermissionDeniedError,
+    PermissionPolicy,
+    check_permission,
+    sanitize_filename,
+)
 
 log = logging.getLogger("jarvis.server")
 
@@ -38,6 +47,11 @@ class ChatRequest(BaseModel):
     use_rag: str = "auto"
 
 
+class SecurityScanRequest(BaseModel):
+    text: str
+    source: str = "user"
+
+
 def _extract_uploaded_file(content_type: str, headers: dict, body: bytes) -> tuple[str, bytes]:
     """Parse a multipart/form-data file upload using Python stdlib, or raw body + X-Filename."""
     ct_lower = (content_type or "").lower()
@@ -48,12 +62,20 @@ def _extract_uploaded_file(content_type: str, headers: dict, body: bytes) -> tup
             filename = part.get_filename()
             if filename is not None:
                 payload = part.get_payload(decode=True)
-                return Path(filename).name, payload if payload is not None else b""
+                try:
+                    safe = sanitize_filename(filename)
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
+                return safe, payload if payload is not None else b""
         raise HTTPException(status_code=400, detail="No file field found in multipart upload")
 
     header_filename = headers.get("x-filename")
     if header_filename:
-        return Path(header_filename).name, body
+        try:
+            safe = sanitize_filename(header_filename)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return safe, body
 
     raise HTTPException(
         status_code=400,
@@ -76,6 +98,7 @@ def create_app(
     audit_logger: AuditLogger | None = None,
     vector_store: LanceVectorStore | None = None,
     rag_retriever: HybridRetriever | None = None,
+    permission_policy: PermissionPolicy | None = None,
 ) -> FastAPI:
     config.enforce_offline_env()
     configure_logging()
@@ -92,7 +115,7 @@ def create_app(
             indexed = None
             log.warning("could not initialize document index at startup: %s", exc)
         log.info(
-            "server startup db=%s lancedb=%s audit_log=%s indexed_documents=%s",
+            "server startup db=%s lancedb=%s audit_log=%s indexed_documents=%s security_active=True",
             getattr(doc_store(), "db_path", config.DB_PATH) if indexed is not None else config.DB_PATH,
             vec_store().db_dir if indexed is not None else config.LANCEDB_DIR,
             audit.path,
@@ -104,6 +127,7 @@ def create_app(
             indexed_documents=indexed,
             audit_log_path=str(audit.path),
             model=config.DEFAULT_MODEL,
+            security_active=True,
         )
         yield
         log.info("server shutdown")
@@ -115,6 +139,18 @@ def create_app(
     app.state.audit_logger = audit_logger
     app.state.vector_store = vector_store
     app.state.rag_retriever = rag_retriever
+    app.state.permission_policy = permission_policy or PermissionPolicy()
+    app.state.injection_detector = InjectionDetector()
+    app.state.pii_redactor = PIIRedactor()
+
+    def policy() -> PermissionPolicy:
+        return app.state.permission_policy
+
+    def require_permission(perm: Permission) -> None:
+        try:
+            check_permission(policy(), perm, actor="local_user", audit_logger=audit_log())
+        except PermissionDeniedError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     def doc_store() -> DocumentStore:
         if app.state.document_store is None:
@@ -159,6 +195,9 @@ def create_app(
             app.state.chat_service = ChatService(
                 rag_retriever=retriever(),
                 audit_logger=audit_log(),
+                injection_detector=app.state.injection_detector,
+                pii_redactor=app.state.pii_redactor,
+                security_policy=policy(),
             )
         return app.state.chat_service
 
@@ -194,6 +233,7 @@ def create_app(
         return {
             "status": "ok",
             "offline": True,
+            "security_active": True,
             "languages": list(config.SUPPORTED_LANGUAGES),
             "language_labels": dict(config.LANGUAGE_LABELS),
             "model": config.DEFAULT_MODEL,
@@ -202,11 +242,53 @@ def create_app(
             "indexed_documents": doc_store().count_documents(),
         }
 
+    @app.get("/api/security/status")
+    def security_status():
+        require_permission(Permission.VIEW_SECURITY)
+        return policy().to_dict()
+
+    @app.post("/api/security/scan")
+    def security_scan(req: SecurityScanRequest):
+        require_permission(Permission.VIEW_SECURITY)
+        t0 = time.perf_counter()
+        inj = app.state.injection_detector.scan(
+            req.text,
+            source=req.source,
+            block=policy().block_injection,
+            audit_logger=None,
+        )
+        pii = app.state.pii_redactor.redact(
+            req.text,
+            audit_logger=None,
+            source="security_scan",
+        )
+        audit_log().record(
+            "security.scan",
+            status="ok",
+            source=req.source,
+            injection_detected=inj.detected,
+            matched_rules=inj.matched_rules,
+            pii_redacted=pii.redacted,
+            pii_categories=pii.categories,
+            elapsed_ms=_elapsed_ms(t0),
+            status_code=200,
+        )
+        return {"injection": inj.to_dict(), "pii": pii.to_dict()}
+
     @app.post("/api/chat")
     def chat(req: ChatRequest):
+        require_permission(Permission.CHAT)
         t0 = time.perf_counter()
         message_chars = len(req.message) if isinstance(req.message, str) else 0
         session_id = req.session_id or "default"
+        if message_chars > policy().max_message_chars:
+            err = f"message exceeds maximum length of {policy().max_message_chars} characters"
+            audit_log().record(
+                "chat.message", status="error", session_id=session_id, language=req.language,
+                use_rag=req.use_rag, message_chars=message_chars, elapsed_ms=_elapsed_ms(t0),
+                status_code=400, error=err,
+            )
+            raise HTTPException(status_code=400, detail=err)
         try:
             reply = service().ask(
                 req.message,
@@ -229,22 +311,34 @@ def create_app(
             )
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         data = reply.to_dict()
+        sec = reply.security or {}
         audit_log().record(
-            "chat.message", status="ok", session_id=session_id, language=req.language,
-            use_rag=req.use_rag, message_chars=message_chars, reply_chars=len(reply.reply or ""),
+            "chat.message",
+            status="blocked" if sec.get("blocked") else "ok",
+            session_id=session_id,
+            language=req.language,
+            use_rag=req.use_rag,
+            message_chars=message_chars,
+            reply_chars=len(reply.reply or ""),
             citation_count=len(reply.citations),
-            elapsed_ms=_elapsed_ms(t0), status_code=200,
+            pii_redacted=bool(sec.get("pii_redacted", False)),
+            injection_blocked=bool(sec.get("blocked", False)),
+            sanitized_chunks=int(sec.get("sanitized_chunks", 0)),
+            elapsed_ms=_elapsed_ms(t0),
+            status_code=200,
         )
         return data
 
     @app.delete("/api/sessions/{session_id}")
     def clear_session(session_id: str):
+        require_permission(Permission.CHAT)
         cleared = service().clear_session(session_id)
         audit_log().record("session.clear", status="ok", session_id=session_id, cleared=bool(cleared))
         return {"session_id": session_id, "cleared": cleared}
 
     @app.get("/api/documents")
     def list_documents():
+        require_permission(Permission.READ_DOCUMENTS)
         store = doc_store()
         docs = [d.to_dict() for d in store.list_documents()]
         total_chunks = store.count_chunks()
@@ -259,8 +353,16 @@ def create_app(
 
     @app.post("/api/documents/upload")
     async def upload_document(request: Request):
+        require_permission(Permission.WRITE_DOCUMENTS)
         t0 = time.perf_counter()
         body = await request.body()
+        if len(body) > policy().max_upload_bytes:
+            err = f"Upload exceeds maximum allowed size of {policy().max_upload_bytes} bytes"
+            audit_log().record(
+                "document.upload", status="error", size_bytes=len(body),
+                elapsed_ms=_elapsed_ms(t0), status_code=413, error=err,
+            )
+            raise HTTPException(status_code=413, detail=err)
         try:
             filename, data = _extract_uploaded_file(
                 request.headers.get("content-type", ""),
@@ -273,6 +375,13 @@ def create_app(
                 elapsed_ms=_elapsed_ms(t0), status_code=exc.status_code, error=_detail_text(exc.detail),
             )
             raise
+        if len(data) > policy().max_upload_bytes:
+            err = f"Upload exceeds maximum allowed size of {policy().max_upload_bytes} bytes"
+            audit_log().record(
+                "document.upload", status="error", filename=filename, size_bytes=len(data),
+                elapsed_ms=_elapsed_ms(t0), status_code=413, error=err,
+            )
+            raise HTTPException(status_code=413, detail=err)
         try:
             result = pipeline().ingest_bytes(filename, data)
         except IngestionError as exc:
@@ -299,6 +408,7 @@ def create_app(
 
     @app.get("/api/documents/{doc_id}")
     def get_document(doc_id: str):
+        require_permission(Permission.READ_DOCUMENTS)
         store = doc_store()
         doc = store.get_document(doc_id)
         if doc is None:
@@ -313,6 +423,7 @@ def create_app(
 
     @app.post("/api/documents/{doc_id}/summarize")
     def summarize_doc(doc_id: str):
+        require_permission(Permission.SUMMARIZE)
         store = doc_store()
         try:
             result = summarize_document(
@@ -329,6 +440,7 @@ def create_app(
 
     @app.delete("/api/documents/{doc_id}")
     def delete_document(doc_id: str):
+        require_permission(Permission.DELETE_DOCUMENTS)
         deleted = doc_store().delete_document(doc_id)
         if not deleted:
             audit_log().record("document.delete", status="not_found", doc_id=doc_id, status_code=404)
@@ -342,6 +454,7 @@ def create_app(
 
     @app.get("/api/audit")
     def get_audit(limit: int = AUDIT_LIMIT_DEFAULT):
+        require_permission(Permission.VIEW_AUDIT)
         clamped = max(AUDIT_LIMIT_MIN, min(AUDIT_LIMIT_MAX, int(limit)))
         audit = audit_log()
         events = audit.recent(limit=clamped)

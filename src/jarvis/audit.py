@@ -26,7 +26,7 @@ LOGGER_NAME = "jarvis"
 AUDIT_LOGGER_NAME = "jarvis.audit"
 
 _FAILURE_STATUSES = {"error", "failed"}
-_WARN_STATUSES = {"duplicate", "not_found", "partial"}
+_WARN_STATUSES = {"duplicate", "not_found", "partial", "blocked", "denied"}
 
 
 def _is_capture_handler(handler: logging.Handler) -> bool:

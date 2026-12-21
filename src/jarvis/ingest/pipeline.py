@@ -16,6 +16,7 @@ from .parsers import (
     UnsupportedFormatError,
     parse_bytes,
 )
+from ..security.permissions import assert_safe_path, sanitize_filename
 from .store import DocumentRecord, DocumentStore
 
 log = logging.getLogger("jarvis.ingest")
@@ -74,16 +75,21 @@ class IngestionPipeline:
         chunk_overlap: int = 120,
         ocr_langs: str | None = None,
         vector_store=None,
+        allowed_roots=None,
     ):
         self.store = store
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.ocr_langs = ocr_langs
         self.vector_store = vector_store
+        self.allowed_roots = tuple(allowed_roots) if allowed_roots else None
 
     def ingest_bytes(self, filename: str, data: bytes) -> IngestResult:
         """Ingest one file payload; raises IngestionError on unsupported or corrupt input."""
-        safe_name = Path(filename).name
+        try:
+            safe_name = sanitize_filename(filename)
+        except ValueError as exc:
+            raise CorruptFileError(str(exc)) from exc
         ext = Path(safe_name).suffix.lower()
         if ext not in SUPPORTED_EXTENSIONS:
             log.warning("rejected filename=%s reason=unsupported_format ext=%s", safe_name, ext or "(none)")

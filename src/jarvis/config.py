@@ -46,6 +46,11 @@ ENCODER_DIM = 384
 RAG_TOP_K = 3
 RAG_MIN_RELEVANCE = 0.18
 
+SECURITY_BLOCK_INJECTION = True
+SECURITY_REDACT_PII = True
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_MESSAGE_CHARS = 8000
+
 
 def is_supported_language(code) -> bool:
     """True only for exactly one of the four supported language codes."""

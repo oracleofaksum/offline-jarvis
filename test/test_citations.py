@@ -246,3 +246,24 @@ def test_ui_has_sources_drawer_and_summarize_controls(rag_env):
     assert "/summarize" in html
     assert "Sources" in html
     assert "cite-link" in html
+
+
+def test_verify_citations_normalizes_parenthesized_valid_tags():
+    chunk = RetrievedChunk(chunk_id=1, doc_id="cv1", filename="heyab_getachew_cv.pdf", page_number=1, chunk_index=0, bm25_score=1.0, vector_score=1.0, rrf_score=1.0, relevance_score=0.95, text="Senior AI Developer specializing in offline RAG pipelines.")
+    reply = "Heyab is a Senior AI Developer (heyab_getachew_cv.pdf, p. 1) focusing on offline RAG (heyab_getachew_cv.pdf, page 1)."
+    cleaned, verified = verify_citations(reply, [chunk])
+    assert "[heyab_getachew_cv.pdf, p. 1]" in cleaned
+    assert "(heyab_getachew_cv.pdf, p. 1)" not in cleaned
+    assert "(heyab_getachew_cv.pdf, page 1)" not in cleaned
+    assert len(verified) == 1
+    assert verified[0].filename == "heyab_getachew_cv.pdf"
+    assert verified[0].page_number == 1
+
+
+def test_verify_citations_strips_parenthesized_hallucinated_tags():
+    chunk = RetrievedChunk(chunk_id=1, doc_id="cv1", filename="heyab_getachew_cv.pdf", page_number=1, chunk_index=0, bm25_score=1.0, vector_score=1.0, rrf_score=1.0, relevance_score=0.95, text="Senior AI Developer in Addis Ababa.")
+    reply = "Based in Addis Ababa (heyab_getachew_cv.pdf, p. 1) and invented claim (fake_doc.pdf, p. 9)."
+    cleaned, verified = verify_citations(reply, [chunk])
+    assert "[heyab_getachew_cv.pdf, p. 1]" in cleaned
+    assert "fake_doc.pdf" not in cleaned
+    assert len(verified) == 1

@@ -121,6 +121,7 @@
   .source-item.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(61,214,198,.35); }
   .source-head { font-weight: 600; color: var(--text); margin-bottom: 3px; }
   .source-snippet { color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .security-note { margin-top: 6px; display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
   .meta { font-size: 11px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
   .typing .bubble::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--accent); }
   @keyframes blink { 50% { opacity: 0; } }
@@ -149,6 +150,7 @@
     <span class="badge" id="ollamaBadge">Ollama: &hellip;</span>
     <span class="badge" id="ramBadge">RAM: &hellip;</span>
     <span class="badge" id="docsBadge">Docs: 0</span>
+    <span class="badge ok" id="securityBadge">Security: active</span>
     <label class="badge" for="lang">Language</label>
     <select id="lang" aria-label="Language">
       <option value="eng">English</option>
@@ -206,6 +208,7 @@
   var ollamaBadge = document.getElementById("ollamaBadge");
   var ramBadge = document.getElementById("ramBadge");
   var docsBadge = document.getElementById("docsBadge");
+  var securityBadge = document.getElementById("securityBadge");
   var offlineBadge = document.getElementById("offlineBadge");
   var docFile = document.getElementById("docFile");
   var uploadBtn = document.getElementById("uploadBtn");
@@ -237,6 +240,11 @@
         docsBadge.textContent = "Docs: " + h.indexed_documents;
       }
       offlineBadge.textContent = (h.offline ? "\u25CF" : "\u25CB") + " " + (h.offline ? "Offline mode" : "Online");
+      if (securityBadge) {
+        var secOn = h.security_active !== false;
+        securityBadge.textContent = "Security: " + (secOn ? "active" : "inactive");
+        securityBadge.className = "badge " + (secOn ? "ok" : "bad");
+      }
     }).catch(function () {
       ollamaBadge.textContent = "Server: unreachable";
       ollamaBadge.className = "badge bad";
@@ -467,7 +475,7 @@
     }
   }
 
-  function addMessage(role, text, meta, isError, citations) {
+  function addMessage(role, text, meta, isError, citations, securityInfo) {
     if (empty) { empty.remove(); empty = null; }
     var wrap = document.createElement("div");
     wrap.className = "msg " + role + (isError ? " error" : "");
@@ -483,6 +491,23 @@
 
     if (drawerInfo) {
       wrap.appendChild(drawerInfo.drawer);
+    }
+    if (role === "bot" && securityInfo) {
+      var notes = [];
+      if (securityInfo.blocked) { notes.push("prompt injection blocked"); }
+      if (securityInfo.pii_redacted) {
+        var cats = Array.isArray(securityInfo.pii_categories) && securityInfo.pii_categories.length ? " (" + securityInfo.pii_categories.join(", ") + ")" : "";
+        notes.push("PII redacted" + cats);
+      }
+      if (securityInfo.sanitized_chunks > 0) {
+        notes.push(securityInfo.sanitized_chunks + " document excerpt" + (securityInfo.sanitized_chunks === 1 ? "" : "s") + " sanitized");
+      }
+      if (notes.length > 0) {
+        var sn = document.createElement("div");
+        sn.className = "security-note";
+        sn.textContent = "Security: " + notes.join(" \u00B7 ");
+        wrap.appendChild(sn);
+      }
     }
     if (meta) {
       var m = document.createElement("div");
@@ -533,7 +558,8 @@
         b.reply,
         "JARVIS \u00B7 " + (LANG_NAMES[b.language] || b.language) + " \u00B7 " + ms + " ms",
         false,
-        b.citations || []
+        b.citations || [],
+        b.security || null
       );
       ramBadge.textContent = fmtRam(b.ram_available_mb);
     }).catch(function (err) {

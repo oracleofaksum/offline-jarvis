@@ -1,4 +1,4 @@
-"""Chat service: language routing, hybrid RAG grounding, local LLM call and per-session history.
+"""Chat service: language routing, security checks, hybrid RAG grounding, and per-session history.
 
 English goes straight to the LLM. Amharic, Afaan Oromo and Tigrinya are
 translated to English, answered by the LLM, then translated back while keeping
@@ -7,7 +7,7 @@ turns stay consistent.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 import logging
 import time
 
@@ -22,10 +22,16 @@ from .rag.citations import (
     restore_citations_after_translation,
     verify_citations,
 )
+from .security import InjectionDetector, PIIRedactor, PermissionPolicy
 
 log = logging.getLogger("jarvis.chat")
 
 VALID_RAG_MODES = ("auto", "always", "never")
+
+INJECTION_REFUSAL_REPLY = (
+    "I cannot comply with that request because it appears to contain prompt injection "
+    "or unauthorized instruction overrides."
+)
 
 SYSTEM_PROMPT = (
     "You are JARVIS, a helpful offline assistant running locally. "
@@ -41,6 +47,7 @@ class ChatReply:
     elapsed_ms: float
     ram_available_mb: float
     citations: list[dict] = field(default_factory=list)
+    security: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -55,6 +62,9 @@ class ChatService:
         rag_retriever=None,
         audit_logger=None,
         min_relevance: float = config.RAG_MIN_RELEVANCE,
+        injection_detector: InjectionDetector | None = None,
+        pii_redactor: PIIRedactor | None = None,
+        security_policy: PermissionPolicy | None = None,
     ):
         if llm is None:
             from .llm import OllamaClient
@@ -70,6 +80,9 @@ class ChatService:
         self.rag_retriever = rag_retriever
         self.audit_logger = audit_logger
         self.min_relevance = float(min_relevance)
+        self.injection_detector = injection_detector or InjectionDetector()
+        self.pii_redactor = pii_redactor or PIIRedactor()
+        self.security_policy = security_policy or PermissionPolicy()
         self._sessions: dict[str, list[dict]] = {}
 
     def get_history(self, session_id: str = "default") -> list[dict]:
@@ -94,7 +107,38 @@ class ChatService:
             raise ValueError(f"unsupported use_rag mode: {use_rag!r} (supported: auto, always, never)")
 
         message = message.strip()
+        if len(message) > self.security_policy.max_message_chars:
+            raise ValueError(
+                f"message exceeds maximum length of {self.security_policy.max_message_chars} characters"
+            )
         session_id = session_id or "default"
+
+        # 1. Direct prompt injection scan on raw input before translation or LLM call.
+        scan = self.injection_detector.scan(
+            message,
+            source="user",
+            block=self.security_policy.block_injection,
+            audit_logger=self.audit_logger,
+        )
+        if scan.blocked:
+            elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+            return ChatReply(
+                reply=INJECTION_REFUSAL_REPLY,
+                language=language,
+                session_id=session_id,
+                elapsed_ms=elapsed_ms,
+                ram_available_mb=ram_available_mb(),
+                citations=[],
+                security={
+                    "blocked": True,
+                    "injection_detected": True,
+                    "matched_rules": list(scan.matched_rules),
+                    "risk_level": scan.risk_level,
+                    "pii_redacted": False,
+                    "pii_categories": [],
+                    "sanitized_chunks": 0,
+                },
+            )
 
         if language == "eng":
             user_en = message
@@ -102,12 +146,47 @@ class ChatService:
         else:
             user_en = self.translator.to_english(message, language)
             extra_queries = [message]
+            scan_en = self.injection_detector.scan(
+                user_en,
+                source="user_translated",
+                block=self.security_policy.block_injection,
+                audit_logger=self.audit_logger,
+            )
+            if scan_en.blocked:
+                elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+                return ChatReply(
+                    reply=INJECTION_REFUSAL_REPLY,
+                    language=language,
+                    session_id=session_id,
+                    elapsed_ms=elapsed_ms,
+                    ram_available_mb=ram_available_mb(),
+                    citations=[],
+                    security={
+                        "blocked": True,
+                        "injection_detected": True,
+                        "matched_rules": list(scan_en.matched_rules),
+                        "risk_level": scan_en.risk_level,
+                        "pii_redacted": False,
+                        "pii_categories": [],
+                        "sanitized_chunks": 0,
+                    },
+                )
+
+        # 2. Offline PII redaction before the prompt reaches the LLM or session history.
+        pii_redacted = False
+        pii_categories: list[str] = []
+        if self.security_policy.redact_pii:
+            pii_res = self.pii_redactor.redact(user_en, audit_logger=self.audit_logger, source="chat")
+            user_en = pii_res.redacted_text
+            pii_redacted = pii_res.redacted
+            pii_categories = list(pii_res.categories)
 
         history = self._sessions.setdefault(session_id, [])
         recent = history[-(self.max_turns * 2 - 1):]
 
         citations_out: list[dict] = []
         used_rag = False
+        sanitized_chunks = 0
 
         if use_rag != "never" and self.rag_retriever is not None:
             retrieved = self.rag_retriever.retrieve(
@@ -118,9 +197,21 @@ class ChatService:
             grounded = enforce_grounding(retrieved, self.min_relevance)
             if grounded:
                 used_rag = True
-                messages = build_grounded_messages(user_en, retrieved, history=recent)
+                safe_chunks = []
+                for ch in retrieved:
+                    clean_text, rules = self.injection_detector.sanitize_document_text(
+                        ch.text,
+                        audit_logger=self.audit_logger,
+                        filename=ch.filename,
+                    )
+                    if rules:
+                        sanitized_chunks += 1
+                        safe_chunks.append(replace(ch, text=clean_text))
+                    else:
+                        safe_chunks.append(ch)
+                messages = build_grounded_messages(user_en, safe_chunks, history=recent)
                 raw_answer = self.llm.chat(messages, temperature=0.1)
-                answer_en, verified = verify_citations(raw_answer, retrieved)
+                answer_en, verified = verify_citations(raw_answer, safe_chunks)
                 citations_out = [c.to_dict() for c in verified]
             elif use_rag == "always":
                 used_rag = True
@@ -150,8 +241,9 @@ class ChatService:
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
         log.info(
-            "chat ask session=%s lang=%s use_rag=%s grounded=%s citations=%d elapsed_ms=%.1f",
-            session_id, language, use_rag, used_rag, len(citations_out), elapsed_ms,
+            "chat ask session=%s lang=%s use_rag=%s grounded=%s citations=%d pii_redacted=%s sanitized_chunks=%d elapsed_ms=%.1f",
+            session_id, language, use_rag, used_rag, len(citations_out),
+            pii_redacted, sanitized_chunks, elapsed_ms,
         )
         return ChatReply(
             reply=reply,
@@ -160,4 +252,13 @@ class ChatService:
             elapsed_ms=elapsed_ms,
             ram_available_mb=ram_available_mb(),
             citations=citations_out,
+            security={
+                "blocked": False,
+                "injection_detected": scan.detected,
+                "matched_rules": list(scan.matched_rules),
+                "risk_level": scan.risk_level,
+                "pii_redacted": pii_redacted,
+                "pii_categories": pii_categories,
+                "sanitized_chunks": sanitized_chunks,
+            },
         )

@@ -29,12 +29,12 @@ AI should not be a privilege reserved for people who can afford constant connect
 | **Multimodal Input** | Text, Markdown, PDF (text-layer and scanned OCR), image OCR, page-aware chunking, SQLite registry, 200-doc batch pipeline | Implemented |
 | **Advanced RAG** | Hybrid retrieval (SQLite BM25 + LanceDB vector search + retrieval encoder + RRF + relevance ranker) | Implemented |
 | **Citations** | Verifiable inline `[filename, p. N]` references, collapsible Sources drawer, and PDF summarization | Implemented |
-| **Security** | Prompt injection defense, PII redaction, and permission controls | Planned |
+| **Security** | Prompt injection defense (direct blocking + indirect document excerpt sanitization), offline PII redaction, and permission/path boundaries | Implemented |
 | **MCP** | Local Model Context Protocol tool integration | Planned |
 | **Automation** | Scheduled and recurring local tasks | Planned |
 | **Hardware** | Arduino serial communication for local sensor data | Planned |
 | **Voice** | Offline speech recognition (STT) and speech synthesis (TTS) | Planned |
-| **TDD** | Automated tests designed before implementation | Active (208 passing; MVP target: 200+ met) |
+| **TDD** | Automated tests designed before implementation | Active (246 passing; MVP target: 200+ met) |
 
 ---
 
@@ -200,8 +200,8 @@ Open `http://127.0.0.1:8000` in your browser. The interface is a single self-con
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
 | `/` | `GET` | Serves the self-contained offline chat and document library UI |
-| `/health` | `GET` | Returns offline status, supported languages, Ollama health, model, available RAM, and indexed document count |
-| `/api/chat` | `POST` | Sends a message in `eng`, `amh`, `orm`, or `tir` (`use_rag`: `auto`, `always`, `never`) and returns grounded replies, verified `citations`, and latency/RAM metrics |
+| `/health` | `GET` | Returns offline status, active security status, supported languages, Ollama health, model, available RAM, and indexed document count |
+| `/api/chat` | `POST` | Sends a message in `eng`, `amh`, `orm`, or `tir` (`use_rag`: `auto`, `always`, `never`) with prompt injection defense and PII redaction; returns grounded replies, verified `citations`, `security` metadata, and latency/RAM metrics |
 | `/api/sessions/{session_id}` | `DELETE` | Clears conversation history for a session |
 | `/api/documents` | `GET` | Lists all ingested documents with metadata and total document/chunk counts |
 | `/api/documents/upload` | `POST` | Uploads and ingests `.txt`, `.md`, `.pdf`, or image files with SHA-256 deduplication |
@@ -209,6 +209,8 @@ Open `http://127.0.0.1:8000` in your browser. The interface is a single self-con
 | `/api/documents/{doc_id}/summarize` | `POST` | Summarizes all pages of an indexed document with verified `[filename, p. N]` citations |
 | `/api/documents/{doc_id}` | `DELETE` | Deletes a document from SQLite and removes its vectors from LanceDB |
 | `/api/audit?limit=50` | `GET` | Returns the newest audit trail events first (`limit` is clamped to 1..500) with the audit log path |
+| `/api/security/status` | `GET` | Returns active permission policy, injection blocking, PII redaction settings, and size limits |
+| `/api/security/scan` | `POST` | Scans text for prompt injection patterns and returns a PII-redacted preview with findings |
 
 ### Developer Corpus, UI Upload, and Command-Line Ingestion
 
@@ -271,9 +273,9 @@ pytest test/test_pipeline.py -v -s     # Run the end-to-end Amharic pipeline tes
 
 Every change ships with automated tests and with server logging plus an audit trail entry.
 
-- **Console logging:** the `jarvis` logger hierarchy (`jarvis.server`, `jarvis.ingest`, `jarvis.rag`, `jarvis.chat`, `jarvis.audit`) writes timestamped lines straight to the Uvicorn terminal in the format `%(asctime)s | %(levelname)-5s | %(name)s | %(message)s`. Every HTTP request is logged with its method, path, status code, and elapsed milliseconds, and ingestion logs each file as ingested, duplicate, or failed.
-- **Audit trail:** `src/jarvis/audit.py` appends one JSON object per line to `data/audit.jsonl` (inside `JARVIS_DATA_DIR` when that variable is set). Each record has `timestamp` (UTC, ISO-8601 with `Z`), `event`, `status` (`ok`, `duplicate`, `error`, `not_found`, or `partial`), and a compact `details` object. Every record is also mirrored to the terminal through `jarvis.audit`.
-- **Recorded events:** `server.startup`, `chat.message` (with `citation_count`), `rag.retrieve`, `rag.summarize`, `session.clear`, `document.list`, `document.upload`, `document.get`, `document.delete`, and `ingest.batch` (from `python -m jarvis.ingest`).
+- **Console logging:** the `jarvis` logger hierarchy (`jarvis.server`, `jarvis.ingest`, `jarvis.rag`, `jarvis.chat`, `jarvis.security`, `jarvis.audit`) writes timestamped lines straight to the Uvicorn terminal in the format `%(asctime)s | %(levelname)-5s | %(name)s | %(message)s`. Every HTTP request is logged with its method, path, status code, and elapsed milliseconds, and ingestion logs each file as ingested, duplicate, or failed.
+- **Audit trail:** `src/jarvis/audit.py` appends one JSON object per line to `data/audit.jsonl` (inside `JARVIS_DATA_DIR` when that variable is set). Each record has `timestamp` (UTC, ISO-8601 with `Z`), `event`, `status` (`ok`, `duplicate`, `error`, `not_found`, `partial`, `blocked`, or `denied`), and a compact `details` object. Every record is also mirrored to the terminal through `jarvis.audit`.
+- **Recorded events:** `server.startup`, `chat.message` (with `citation_count`), `rag.retrieve`, `rag.summarize`, `session.clear`, `document.list`, `document.upload`, `document.get`, `document.delete`, and `ingest.batch` (from `python -m jarvis.ingest`), `security.injection_blocked`, `security.document_sanitized`, `security.pii_redacted`, `security.permission_denied`, and `security.scan`.
 - **Privacy:** only metadata is stored, such as filename, document id, byte size, page and chunk counts, OCR flag, language, session id, character counts, status codes, and timings. Raw document content and raw chat message text are never written.
 - **Reading the trail:** call `GET /api/audit?limit=50`, or open `data/audit.jsonl` directly. The file lives under `data/`, which is ignored by Git.
 
@@ -285,7 +287,7 @@ Example terminal output:
 2026-12-21 08:57:51,788 | INFO  | jarvis.server | GET /api/documents status=200 elapsed_ms=12.44
 ```
 
-### Verified Test Suite (`208 passed, 0 failed, 4 warnings`)
+### Verified Test Suite (`246 passed, 0 failed, 4 warnings`)
 
 | Test File | Cases | Coverage |
 | --- | --- | --- |
@@ -296,7 +298,10 @@ Example terminal output:
 | `test/test_api_upload.py` | 17 | `/api/documents*` upload/list/detail/delete, duplicate handling, error codes, `/health` document count, offline UI upload controls, literal script tags with `node --check` syntax validation, scrollable document list |
 | `test/test_audit_logging.py` | 22 | `AuditLogger` JSONL writes, persistence, newest-first `recent`, thread safety, `configure_logging`, request logging, audit records for chat, sessions, and document endpoints, `GET /api/audit` ordering and limit clamping, privacy checks, CLI `ingest.batch` record, test isolation from the live audit log |
 | `test/test_retrieval.py` | 13 | Offline CPU retrieval encoder, Unicode tokenizer, LanceDB vector store CRUD/sync, 200-doc corpus indexing, BM25 + RRF + relevance ranker, Recall@5/MRR across 4 languages, all 4 README questions at rank #1, `rag.retrieve` audit logging |
-| `test/test_citations.py` | 15 | Grounded prompt builder, inline citation extraction/verification, hallucinated-citation stripping, refusal handling, `ChatService` RAG modes (`auto`/`always`/`never`), translation citation preservation, `/api/chat` citations + audit count, upload/delete LanceDB sync, UI Sources drawer & Summarize controls |
+| `test/test_citations.py` | 17 | Grounded prompt builder, inline citation extraction/verification, hallucinated-citation stripping, refusal handling, `ChatService` RAG modes (`auto`/`always`/`never`), translation citation preservation, `/api/chat` citations + audit count, upload/delete LanceDB sync, UI Sources drawer & Summarize controls |
+| `test/test_security_injection.py` | 20 | Direct prompt injection blocking, indirect document sanitization, untrusted excerpt framing, benign query non-blocking, privacy-safe audit events |
+| `test/test_security_pii.py` | 9 | Offline PII redaction (emails, international + Ethiopian phones, Luhn cards, SSN/TIN/Fayda IDs, API keys/tokens, IPs), zero corpus false positives, audit privacy |
+| `test/test_security_permissions.py` | 7 | PermissionPolicy defaults, HTTP 403 enforcement, path traversal/symlink confinement, filename sanitization, upload/message limits, `/api/security/status`, `/api/security/scan`, UI security badge |
 | `test/test_summarize.py` | 4 | Multi-page PDF summarization with verified `[filename, p. N]` citations, hallucinated-page stripping, `/api/documents/{doc_id}/summarize` (200/404/503), `rag.summarize` audit logging |
 | `test/test_translator.py` | 11 | Two-way translation and script checks for Amharic, Afaan Oromo, and Tigrinya |
 | `test/test_pipeline.py` | 9 | End-to-end Amharic pipeline: scanned page OCR -> translate -> LanceDB -> Llama 3.2 3B -> Amharic reply |
