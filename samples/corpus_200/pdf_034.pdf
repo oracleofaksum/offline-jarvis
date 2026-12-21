@@ -1,0 +1,148 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 653 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 034: Ultrasonic Distance Sensors) Tj
+T*
+(Page 1 of 3) Tj
+T*
+() Tj
+T*
+(The HC-SR04 ultrasonic sensor measures distance from about 2 cm to 400 cm by) Tj
+T*
+(timing the echo of a 40 kHz sound pulse.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-034-P1) Tj
+T*
+(Reference value for DOC-034-P1: 331 units) Tj
+T*
+() Tj
+T*
+(This page covers ultrasonic distance sensors as part of manual 034. The key) Tj
+T*
+(fact on this page is recorded under reference code DOC-034-P1, so an answer) Tj
+T*
+(that cites page 1 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 646 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 034: Light Sensors) Tj
+T*
+(Page 2 of 3) Tj
+T*
+() Tj
+T*
+(A light dependent resistor lowers its resistance as light increases, and a) Tj
+T*
+(voltage divider turns that change into a readable analog value.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-034-P2) Tj
+T*
+(Reference value for DOC-034-P2: 334 units) Tj
+T*
+() Tj
+T*
+(This page covers light sensors as part of manual 034. The key fact on this) Tj
+T*
+(page is recorded under reference code DOC-034-P2, so an answer that cites page) Tj
+T*
+(2 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 664 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 034: Solar Photovoltaic Panels) Tj
+T*
+(Page 3 of 3) Tj
+T*
+() Tj
+T*
+(A solar panel converts sunlight into direct current. A 100 watt panel in full) Tj
+T*
+(sun can produce roughly 400 to 500 watt-hours per day.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-034-P3) Tj
+T*
+(Reference value for DOC-034-P3: 337 units) Tj
+T*
+() Tj
+T*
+(This page covers solar photovoltaic panels as part of manual 034. The key fact) Tj
+T*
+(on this page is recorded under reference code DOC-034-P3, so an answer that) Tj
+T*
+(cites page 3 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000133 00000 n 
+0000000230 00000 n 
+0000000356 00000 n 
+0000001060 00000 n 
+0000001186 00000 n 
+0000001883 00000 n 
+0000002009 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+2724
+%%EOF

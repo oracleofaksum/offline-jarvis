@@ -1,0 +1,8 @@
+English Reading Note 033
+Language: English (eng)
+Document identifier: TXT-033
+
+Offline assistants can answer questions from local documents without sending data to the internet.
+
+Topic: Machine Translation
+Machine translation converts text between languages. Small neural translation models can run locally on a CPU.

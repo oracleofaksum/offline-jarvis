@@ -10,7 +10,10 @@ models/
 
 # Generated data and test outputs
 data/
-samples/
+# samples/ holds test-generated scratch files, except the shared 200-document corpus
+samples/*
+!samples/corpus_200/
+!samples/corpus_200/**
 
 # Python bytecode
 __pycache__/

@@ -1,0 +1,8 @@
+Gorsa Fayyaa 071
+Language: Afaan Oromo (orm)
+Document identifier: TXT-071
+
+Harka saamunaadhaan dhiqachuun fi bishaan qulqulluu dhuguun dhukkuboota baay'ee ittisuuf gargaara.
+
+Topic: Local Networks
+A local area network can connect classroom computers to one server without any internet connection.

@@ -1,0 +1,8 @@
+Gorsa Fayyaa 039
+Language: Afaan Oromo (orm)
+Document identifier: TXT-039
+
+Harka saamunaadhaan dhiqachuun fi bishaan qulqulluu dhuguun dhukkuboota baay'ee ittisuuf gargaara.
+
+Topic: Error Handling
+Clear error messages for corrupt or unsupported files let a batch process skip bad files and continue with the rest.

@@ -1,0 +1,8 @@
+English Hardware Note 069
+Language: English (eng)
+Document identifier: TXT-069
+
+A small solar kit with a battery and LED lamps can power lights for a rural classroom at night.
+
+Topic: Docker Containers
+Containers package an application with its dependencies so it runs the same way on different machines.

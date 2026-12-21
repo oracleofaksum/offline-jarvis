@@ -1,0 +1,8 @@
+ናይ ታሪኽ መዘኻኸሪ 048
+Language: Tigrinya (tir)
+Document identifier: TXT-048
+
+ኣኽሱም ጥንታዊት ከተማ ኮይና ብነዋሕቲ ናይ እምኒ ሓወልትታታ ትፍለጥ።
+
+Topic: Personal Data Redaction
+Personal data such as phone numbers and identification numbers can be masked before text is stored or shown in an answer.

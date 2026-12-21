@@ -1,0 +1,8 @@
+ናይ ትግርኛ መዘኻኸሪ 052
+Language: Tigrinya (tir)
+Document identifier: TXT-052
+
+ካብ መስመር ወጻኢ ዝሰርሕ ሓጋዚ ሰነዳት ኣብ ናይ ከባቢ ኮምፕዩተር ጥራይ የቐምጥ። ኢንተርነት ኣየድልን።
+
+Topic: Battery Storage
+Deep-cycle batteries store solar energy for night use. Lithium iron phosphate batteries tolerate deeper discharge than lead-acid batteries.

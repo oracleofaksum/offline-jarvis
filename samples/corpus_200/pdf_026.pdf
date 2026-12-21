@@ -1,0 +1,148 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 621 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 026: Testing First) Tj
+T*
+(Page 1 of 3) Tj
+T*
+() Tj
+T*
+(Test-driven development writes a failing test before the code, then implements) Tj
+T*
+(just enough to make the test pass.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-026-P1) Tj
+T*
+(Reference value for DOC-026-P1: 275 units) Tj
+T*
+() Tj
+T*
+(This page covers testing first as part of manual 026. The key fact on this) Tj
+T*
+(page is recorded under reference code DOC-026-P1, so an answer that cites page) Tj
+T*
+(1 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 626 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 026: Error Handling) Tj
+T*
+(Page 2 of 3) Tj
+T*
+() Tj
+T*
+(Clear error messages for corrupt or unsupported files let a batch process skip) Tj
+T*
+(bad files and continue with the rest.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-026-P2) Tj
+T*
+(Reference value for DOC-026-P2: 278 units) Tj
+T*
+() Tj
+T*
+(This page covers error handling as part of manual 026. The key fact on this) Tj
+T*
+(page is recorded under reference code DOC-026-P2, so an answer that cites page) Tj
+T*
+(2 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 585 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 026: Logging) Tj
+T*
+(Page 3 of 3) Tj
+T*
+() Tj
+T*
+(Logs record what a program did and when, which helps diagnose failures after) Tj
+T*
+(they happen.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-026-P3) Tj
+T*
+(Reference value for DOC-026-P3: 281 units) Tj
+T*
+() Tj
+T*
+(This page covers logging as part of manual 026. The key fact on this page is) Tj
+T*
+(recorded under reference code DOC-026-P3, so an answer that cites page 3 can) Tj
+T*
+(be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000133 00000 n 
+0000000230 00000 n 
+0000000356 00000 n 
+0000001028 00000 n 
+0000001154 00000 n 
+0000001831 00000 n 
+0000001957 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+2593
+%%EOF

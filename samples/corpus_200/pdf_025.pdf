@@ -1,0 +1,106 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 618 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 025: Character Encoding) Tj
+T*
+(Page 1 of 2) Tj
+T*
+() Tj
+T*
+(UTF-8 encodes Unicode characters, including Ethiopic letters, using one to) Tj
+T*
+(four bytes per character.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-025-P1) Tj
+T*
+(Reference value for DOC-025-P1: 268 units) Tj
+T*
+() Tj
+T*
+(This page covers character encoding as part of manual 025. The key fact on) Tj
+T*
+(this page is recorded under reference code DOC-025-P1, so an answer that cites) Tj
+T*
+(page 1 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 645 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 025: Hash Functions) Tj
+T*
+(Page 2 of 2) Tj
+T*
+() Tj
+T*
+(SHA-256 produces a 256-bit fingerprint of a file. Identical files always) Tj
+T*
+(produce the same hash, which makes duplicate detection simple.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-025-P2) Tj
+T*
+(Reference value for DOC-025-P2: 271 units) Tj
+T*
+() Tj
+T*
+(This page covers hash functions as part of manual 025. The key fact on this) Tj
+T*
+(page is recorded under reference code DOC-025-P2, so an answer that cites page) Tj
+T*
+(2 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000350 00000 n 
+0000001019 00000 n 
+0000001145 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1841
+%%EOF

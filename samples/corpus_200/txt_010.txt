@@ -1,0 +1,8 @@
+የግብርና ምክር 010
+Language: Amharic (amh)
+Document identifier: TXT-010
+
+ጤፍ በኢትዮጵያ ደጋማ ቦታዎች የሚበቅል ዋና የምግብ ሰብል ነው። ከጤፍ እንጀራ ይዘጋጃል።
+
+Topic: Soil Moisture Sensors
+A capacitive soil moisture sensor outputs an analog voltage that falls as the soil becomes wetter, which helps schedule irrigation.

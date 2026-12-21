@@ -1,0 +1,8 @@
+ናይ ትግርኛ መዘኻኸሪ 004
+Language: Tigrinya (tir)
+Document identifier: TXT-004
+
+ካብ መስመር ወጻኢ ዝሰርሕ ሓጋዚ ሰነዳት ኣብ ናይ ከባቢ ኮምፕዩተር ጥራይ የቐምጥ። ኢንተርነት ኣየድልን።
+
+Topic: SQLite Document Registry
+SQLite in WAL mode stores document metadata and chunks in a single local file and detects duplicate uploads by SHA-256 content hash.

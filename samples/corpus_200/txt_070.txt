@@ -1,0 +1,8 @@
+የጤና ምክር 070
+Language: Amharic (amh)
+Document identifier: TXT-070
+
+እጅን በሳሙና መታጠብ እና ንጹህ ውሃ መጠጣት ብዙ በሽታዎችን ለመከላከል ይረዳል።
+
+Topic: CPU Performance
+CPU performance depends on clock speed, core count and cache size. Running several models at once can exhaust CPU time and memory.

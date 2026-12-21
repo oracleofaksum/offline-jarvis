@@ -1,0 +1,106 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 651 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 035: Battery Storage) Tj
+T*
+(Page 1 of 2) Tj
+T*
+() Tj
+T*
+(Deep-cycle batteries store solar energy for night use. Lithium iron phosphate) Tj
+T*
+(batteries tolerate deeper discharge than lead-acid batteries.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-035-P1) Tj
+T*
+(Reference value for DOC-035-P1: 338 units) Tj
+T*
+() Tj
+T*
+(This page covers battery storage as part of manual 035. The key fact on this) Tj
+T*
+(page is recorded under reference code DOC-035-P1, so an answer that cites page) Tj
+T*
+(1 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 654 >>
+stream
+BT
+/F1 13 Tf
+60 740 Td
+19 TL
+(Knowledge Manual 035: Charge Controllers) Tj
+T*
+(Page 2 of 2) Tj
+T*
+() Tj
+T*
+(MPPT charge controllers adjust the panel operating point to harvest more) Tj
+T*
+(energy, often 10 to 30 percent more than basic PWM controllers.) Tj
+T*
+() Tj
+T*
+(Reference code: DOC-035-P2) Tj
+T*
+(Reference value for DOC-035-P2: 341 units) Tj
+T*
+() Tj
+T*
+(This page covers charge controllers as part of manual 035. The key fact on) Tj
+T*
+(this page is recorded under reference code DOC-035-P2, so an answer that cites) Tj
+T*
+(page 2 can be checked against it.) Tj
+T*
+() Tj
+T*
+(All processing described here happens locally on the computer.) Tj
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000350 00000 n 
+0000001052 00000 n 
+0000001178 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1883
+%%EOF

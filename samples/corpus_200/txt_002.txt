@@ -1,0 +1,8 @@
+የአማርኛ ማስታወሻ 002
+Language: Amharic (amh)
+Document identifier: TXT-002
+
+ከመስመር ውጭ የሚሰራ ረዳት ሰነዶችን በአካባቢው ኮምፒውተር ላይ ብቻ ያከማቻል። ኢንተርኔት አያስፈልግም።
+
+Topic: Document Ingestion
+Document ingestion reads text, Markdown, PDF and image files, extracts text per page, and records the source filename with each chunk.

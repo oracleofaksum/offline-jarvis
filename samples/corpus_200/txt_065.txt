@@ -1,0 +1,8 @@
+English Reading Note 065
+Language: English (eng)
+Document identifier: TXT-065
+
+Offline assistants can answer questions from local documents without sending data to the internet.
+
+Topic: Aksum
+Aksum was the center of an ancient kingdom and is known for its tall carved stone obelisks, or stelae.

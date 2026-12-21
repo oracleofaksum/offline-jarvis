@@ -1,0 +1,8 @@
+English Reading Note 049
+Language: English (eng)
+Document identifier: TXT-049
+
+Offline assistants can answer questions from local documents without sending data to the internet.
+
+Topic: Serial Communication
+Arduino boards exchange data with a computer over USB serial, commonly at 9600 baud, sending one line of sensor readings at a time.

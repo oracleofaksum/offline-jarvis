@@ -1,0 +1,8 @@
+የታሪክ ማስታወሻ 046
+Language: Amharic (amh)
+Document identifier: TXT-046
+
+አክሱም ጥንታዊ ከተማ ስትሆን በረጃጅም የድንጋይ ሐውልቶቿ ትታወቃለች።
+
+Topic: BM25 Keyword Search
+BM25 ranks documents by term frequency and inverse document frequency, which works well for exact names, codes and rare technical terms.

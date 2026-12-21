@@ -1,0 +1,8 @@
+ናይ ትግርኛ መዘኻኸሪ 068
+Language: Tigrinya (tir)
+Document identifier: TXT-068
+
+ካብ መስመር ወጻኢ ዝሰርሕ ሓጋዚ ሰነዳት ኣብ ናይ ከባቢ ኮምፕዩተር ጥራይ የቐምጥ። ኢንተርነት ኣየድልን።
+
+Topic: Python Virtual Environments
+A Python virtual environment keeps project packages separate from the system installation and is created with python3 -m venv.

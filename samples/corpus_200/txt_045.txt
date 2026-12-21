@@ -1,0 +1,8 @@
+English Farming Note 045
+Language: English (eng)
+Document identifier: TXT-045
+
+Drip irrigation saves water by delivering it directly to the roots of each plant.
+
+Topic: Retrieval Encoder
+A retrieval encoder turns questions and passages into vectors so that semantically similar passages can be found even when the wording differs.

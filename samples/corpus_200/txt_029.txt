@@ -1,0 +1,8 @@
+English Farming Note 029
+Language: English (eng)
+Document identifier: TXT-029
+
+Drip irrigation saves water by delivering it directly to the roots of each plant.
+
+Topic: Docker Containers
+Containers package an application with its dependencies so it runs the same way on different machines.

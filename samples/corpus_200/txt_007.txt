@@ -1,0 +1,8 @@
+Gorsa Fayyaa 007
+Language: Afaan Oromo (orm)
+Document identifier: TXT-007
+
+Harka saamunaadhaan dhiqachuun fi bishaan qulqulluu dhuguun dhukkuboota baay'ee ittisuuf gargaara.
+
+Topic: Source Citations
+A citation names the source filename and the exact page number, allowing a reader to verify an answer against the original document.

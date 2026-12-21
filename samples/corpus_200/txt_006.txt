@@ -1,0 +1,8 @@
+የጤና ምክር 006
+Language: Amharic (amh)
+Document identifier: TXT-006
+
+እጅን በሳሙና መታጠብ እና ንጹህ ውሃ መጠጣት ብዙ በሽታዎችን ለመከላከል ይረዳል።
+
+Topic: BM25 Keyword Search
+BM25 ranks documents by term frequency and inverse document frequency, which works well for exact names, codes and rare technical terms.

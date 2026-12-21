@@ -1,0 +1,8 @@
+English Hardware Note 005
+Language: English (eng)
+Document identifier: TXT-005
+
+A small solar kit with a battery and LED lamps can power lights for a rural classroom at night.
+
+Topic: Retrieval Encoder
+A retrieval encoder turns questions and passages into vectors so that semantically similar passages can be found even when the wording differs.

@@ -45,10 +45,50 @@
   button { cursor: pointer; }
   button:hover { border-color: var(--accent2); }
   button.primary { background: var(--accent2); border-color: var(--accent2); color: #04110f; font-weight: 600; }
+  button.compact { color: var(--accent); border-color: rgba(61,214,198,.4); padding: 4px 9px; font-size: 12px; }
+  button.compact:hover { border-color: var(--accent); }
+  button.danger { color: #ffb3b3; border-color: rgba(239,91,91,.45); padding: 4px 9px; font-size: 12px; }
+  button.danger:hover { border-color: var(--bad); }
   button:disabled { opacity: .5; cursor: default; }
+
+  .docbar {
+    border-bottom: 1px solid var(--line);
+    background: rgba(18,24,33,.65);
+    padding: 10px 22px;
+  }
+  .docbar-inner { max-width: 860px; margin: 0 auto; }
+  .docbar-top {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .docbar-title { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .doc-upload { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  input[type="file"] {
+    font-size: 12px; color: var(--muted); max-width: 240px;
+  }
+  #uploadStatus { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+  #uploadStatus.ok { color: var(--ok); }
+  #uploadStatus.bad { color: var(--bad); }
+  #docList {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+    max-height: 168px; overflow-y: auto; padding: 2px 6px 2px 0;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  #docList::-webkit-scrollbar { width: 8px; }
+  #docList::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+  .doc-chip {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; padding: 5px 10px; border-radius: 8px;
+    background: var(--panel2); border: 1px solid var(--line);
+  }
+  .doc-chip .doc-meta { color: var(--muted); font-size: 11px; }
+  .doc-chip .ocr-tag {
+    font-size: 10px; padding: 1px 6px; border-radius: 999px;
+    border: 1px solid var(--accent2); color: var(--accent);
+  }
+
   main { flex: 1; overflow-y: auto; padding: 24px 16px; }
   #thread { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  .empty { text-align: center; color: var(--muted); margin-top: 18vh; }
+  .empty { text-align: center; color: var(--muted); margin-top: 14vh; }
   .empty h2 { color: var(--accent); font-weight: 500; letter-spacing: .06em; }
   .msg { display: flex; flex-direction: column; max-width: 78%; }
   .msg.user { align-self: flex-end; align-items: flex-end; }
@@ -60,11 +100,32 @@
   .user .bubble { background: var(--user); border-bottom-right-radius: 4px; }
   .bot .bubble { background: var(--bot); border-bottom-left-radius: 4px; }
   .bot.error .bubble { border-color: var(--bad); color: #ffb3b3; }
+  .cite-link {
+    display: inline; padding: 1px 6px; margin: 0 2px; border-radius: 6px;
+    font-size: 12px; color: var(--accent); background: rgba(61,214,198,.12);
+    border: 1px solid rgba(61,214,198,.4); cursor: pointer;
+  }
+  .cite-link:hover { background: rgba(61,214,198,.24); border-color: var(--accent); }
+  .sources-drawer {
+    margin-top: 6px; width: 100%; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 6px 10px; font-size: 12px;
+  }
+  .sources-drawer summary {
+    cursor: pointer; color: var(--accent); font-weight: 600; list-style: none;
+  }
+  .sources-drawer summary::-webkit-details-marker { display: none; }
+  .source-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .source-item {
+    padding: 7px 9px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line);
+  }
+  .source-item.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(61,214,198,.35); }
+  .source-head { font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .source-snippet { color: var(--muted); font-size: 11px; line-height: 1.4; }
   .meta { font-size: 11px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
   .typing .bubble::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--accent); }
   @keyframes blink { 50% { opacity: 0; } }
   footer { border-top: 1px solid var(--line); padding: 14px 16px 18px; background: rgba(18,24,33,.85); }
-  form { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
+  form#form { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
   textarea {
     flex: 1; resize: none; min-height: 46px; max-height: 160px; font: inherit; color: var(--text);
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
@@ -87,6 +148,7 @@
     <span class="badge" id="modelBadge">Model: &hellip;</span>
     <span class="badge" id="ollamaBadge">Ollama: &hellip;</span>
     <span class="badge" id="ramBadge">RAM: &hellip;</span>
+    <span class="badge" id="docsBadge">Docs: 0</span>
     <label class="badge" for="lang">Language</label>
     <select id="lang" aria-label="Language">
       <option value="eng">English</option>
@@ -97,6 +159,21 @@
     <button id="newChat" type="button">New Chat</button>
   </div>
 </header>
+
+<section class="docbar" aria-label="Document Library">
+  <div class="docbar-inner">
+    <div class="docbar-top">
+      <span class="docbar-title">Document Library</span>
+      <span class="sub" id="docSummary">0 documents indexed locally</span>
+      <div class="doc-upload">
+        <input id="docFile" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.bmp,.tiff,.webp" aria-label="Choose document to upload">
+        <button id="uploadBtn" type="button">Upload</button>
+      </div>
+    </div>
+    <div id="uploadStatus" role="status"></div>
+    <div id="docList"></div>
+  </div>
+</section>
 
 <main>
   <div id="thread">
@@ -128,9 +205,16 @@
   var modelBadge = document.getElementById("modelBadge");
   var ollamaBadge = document.getElementById("ollamaBadge");
   var ramBadge = document.getElementById("ramBadge");
+  var docsBadge = document.getElementById("docsBadge");
   var offlineBadge = document.getElementById("offlineBadge");
+  var docFile = document.getElementById("docFile");
+  var uploadBtn = document.getElementById("uploadBtn");
+  var uploadStatus = document.getElementById("uploadStatus");
+  var docSummary = document.getElementById("docSummary");
+  var docList = document.getElementById("docList");
 
   var LANG_NAMES = { eng: "English", amh: "አማርኛ", orm: "Afaan Oromo", tir: "ትግርኛ" };
+  var CITE_RE = /\[([^\[\],]+?),\s*p\.\s*(\d+)\]/g;
   var sessionId = makeSessionId();
   var busy = false;
 
@@ -149,6 +233,9 @@
       ollamaBadge.textContent = "Ollama: " + (h.ollama_ok ? "ready" : "unreachable");
       ollamaBadge.className = "badge " + (h.ollama_ok ? "ok" : "bad");
       ramBadge.textContent = fmtRam(h.ram_available_mb);
+      if (typeof h.indexed_documents === "number") {
+        docsBadge.textContent = "Docs: " + h.indexed_documents;
+      }
       offlineBadge.textContent = (h.offline ? "\u25CF" : "\u25CB") + " " + (h.offline ? "Offline mode" : "Online");
     }).catch(function () {
       ollamaBadge.textContent = "Server: unreachable";
@@ -156,14 +243,247 @@
     });
   }
 
-  function addMessage(role, text, meta, isError) {
+  function setUploadStatus(text, kind) {
+    uploadStatus.textContent = text || "";
+    uploadStatus.className = kind || "";
+  }
+
+  function summarizeDocument(doc) {
+    if (busy) return;
+    addMessage("user", "Summarize " + doc.filename, "Document Summary");
+    var pending = addMessage("bot", "", "summarizing\u2026");
+    pending.className += " typing";
+    setBusy(true);
+    var started = performance.now();
+
+    fetch("/api/documents/" + encodeURIComponent(doc.doc_id) + "/summarize", { method: "POST" })
+      .then(function (r) {
+        return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
+      })
+      .then(function (res) {
+        pending.remove();
+        if (!res.ok) {
+          var detail = res.body && res.body.detail ? res.body.detail : "Summarize failed";
+          addMessage("bot", "Error " + res.status + ": " + detail, null, true);
+          return;
+        }
+        var b = res.body;
+        var ms = typeof b.elapsed_ms === "number" ? Math.round(b.elapsed_ms) : Math.round(performance.now() - started);
+        addMessage(
+          "bot",
+          b.summary,
+          "JARVIS \u00B7 Summary of " + b.filename + " (" + b.page_count + "p) \u00B7 " + ms + " ms",
+          false,
+          b.citations || []
+        );
+      })
+      .catch(function (err) {
+        pending.remove();
+        addMessage("bot", "Could not summarize document: " + err, null, true);
+      })
+      .then(function () {
+        setBusy(false);
+      });
+  }
+
+  function renderDocuments(data) {
+    var docs = (data && data.documents) || [];
+    var totalDocs = typeof data.total_documents === "number" ? data.total_documents : docs.length;
+    var totalChunks = typeof data.total_chunks === "number" ? data.total_chunks : 0;
+    docsBadge.textContent = "Docs: " + totalDocs;
+    docSummary.textContent = totalDocs + " document" + (totalDocs === 1 ? "" : "s") + " indexed locally" +
+      " (" + totalChunks + " chunk" + (totalChunks === 1 ? "" : "s") + ")";
+    docList.innerHTML = "";
+    docs.forEach(function (d) {
+      var chip = document.createElement("div");
+      chip.className = "doc-chip";
+
+      var name = document.createElement("span");
+      name.textContent = d.filename;
+      chip.appendChild(name);
+
+      var meta = document.createElement("span");
+      meta.className = "doc-meta";
+      meta.textContent = d.page_count + "p / " + d.chunk_count + "c";
+      chip.appendChild(meta);
+
+      if (d.ocr_used) {
+        var ocr = document.createElement("span");
+        ocr.className = "ocr-tag";
+        ocr.textContent = "OCR";
+        chip.appendChild(ocr);
+      }
+
+      var sumBtn = document.createElement("button");
+      sumBtn.type = "button";
+      sumBtn.className = "compact";
+      sumBtn.textContent = "Summarize";
+      sumBtn.addEventListener("click", function () {
+        summarizeDocument(d);
+      });
+      chip.appendChild(sumBtn);
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "danger";
+      del.textContent = "Delete";
+      del.addEventListener("click", function () {
+        fetch("/api/documents/" + encodeURIComponent(d.doc_id), { method: "DELETE" })
+          .then(function (r) {
+            if (!r.ok) throw new Error("Delete failed");
+            setUploadStatus("Removed " + d.filename, "ok");
+            refreshDocuments();
+            refreshHealth();
+          })
+          .catch(function (err) {
+            setUploadStatus("Could not delete: " + err, "bad");
+          });
+      });
+      chip.appendChild(del);
+      docList.appendChild(chip);
+    });
+  }
+
+  function refreshDocuments() {
+    return fetch("/api/documents").then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(renderDocuments).catch(function (err) {
+      docSummary.textContent = "Could not load the document list: " + err;
+    });
+  }
+
+  function uploadSelectedFile() {
+    var file = docFile.files && docFile.files[0];
+    if (!file) {
+      setUploadStatus("Select a file to upload.", "bad");
+      return;
+    }
+    var fd = new FormData();
+    fd.append("file", file, file.name);
+    uploadBtn.disabled = true;
+    setUploadStatus("Ingesting " + file.name + "...", "");
+
+    fetch("/api/documents/upload", { method: "POST", body: fd })
+      .then(function (r) {
+        return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
+      })
+      .then(function (res) {
+        if (!res.ok) {
+          var detail = res.body && res.body.detail ? res.body.detail : "Upload failed";
+          setUploadStatus("Error " + res.status + ": " + detail, "bad");
+          return;
+        }
+        var d = res.body.document;
+        if (res.body.duplicate) {
+          setUploadStatus("Already indexed: " + d.filename + " (" + d.chunk_count + " chunks)", "ok");
+        } else {
+          setUploadStatus("Indexed " + d.filename + " (" + d.page_count + " pages, " + d.chunk_count + " chunks)", "ok");
+        }
+        docFile.value = "";
+        refreshDocuments();
+        refreshHealth();
+      })
+      .catch(function (err) {
+        setUploadStatus("Upload failed: " + err, "bad");
+      })
+      .then(function () {
+        uploadBtn.disabled = false;
+      });
+  }
+
+  function buildSourcesDrawer(citations) {
+    var details = document.createElement("details");
+    details.className = "sources-drawer";
+    var summary = document.createElement("summary");
+    summary.textContent = "Sources (" + citations.length + ")";
+    details.appendChild(summary);
+
+    var list = document.createElement("div");
+    list.className = "source-list";
+    var itemsByKey = {};
+
+    citations.forEach(function (c) {
+      var item = document.createElement("div");
+      item.className = "source-item";
+      var key = (c.filename || "").toLowerCase() + "::" + c.page_number;
+      itemsByKey[key] = item;
+
+      var head = document.createElement("div");
+      head.className = "source-head";
+      head.textContent = c.filename + ", p. " + c.page_number;
+      item.appendChild(head);
+
+      var snip = document.createElement("div");
+      snip.className = "source-snippet";
+      snip.textContent = c.snippet || "";
+      item.appendChild(snip);
+
+      list.appendChild(item);
+    });
+
+    details.appendChild(list);
+    return { drawer: details, itemsByKey: itemsByKey };
+  }
+
+  function renderBubbleWithCitations(bubble, text, drawerInfo) {
+    if (!drawerInfo) {
+      bubble.textContent = text;
+      return;
+    }
+    var lastIdx = 0;
+    var match;
+    CITE_RE.lastIndex = 0;
+    while ((match = CITE_RE.exec(text)) !== null) {
+      if (match.index > lastIdx) {
+        bubble.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+      }
+      var tagText = match[0];
+      var fname = match[1].trim().toLowerCase();
+      var pageNum = match[2];
+      var key = fname + "::" + pageNum;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cite-link";
+      btn.textContent = tagText;
+      (function (lookupKey) {
+        btn.addEventListener("click", function () {
+          drawerInfo.drawer.open = true;
+          Object.keys(drawerInfo.itemsByKey).forEach(function (k) {
+            drawerInfo.itemsByKey[k].classList.remove("highlight");
+          });
+          var target = drawerInfo.itemsByKey[lookupKey];
+          if (target) {
+            target.classList.add("highlight");
+            target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      })(key);
+      bubble.appendChild(btn);
+      lastIdx = CITE_RE.lastIndex;
+    }
+    if (lastIdx < text.length) {
+      bubble.appendChild(document.createTextNode(text.slice(lastIdx)));
+    }
+  }
+
+  function addMessage(role, text, meta, isError, citations) {
     if (empty) { empty.remove(); empty = null; }
     var wrap = document.createElement("div");
     wrap.className = "msg " + role + (isError ? " error" : "");
     var bubble = document.createElement("div");
     bubble.className = "bubble";
-    bubble.textContent = text;
+
+    var drawerInfo = null;
+    if (role === "bot" && Array.isArray(citations) && citations.length > 0) {
+      drawerInfo = buildSourcesDrawer(citations);
+    }
+    renderBubbleWithCitations(bubble, text, drawerInfo);
     wrap.appendChild(bubble);
+
+    if (drawerInfo) {
+      wrap.appendChild(drawerInfo.drawer);
+    }
     if (meta) {
       var m = document.createElement("div");
       m.className = "meta";
@@ -208,7 +528,13 @@
       }
       var b = res.body;
       var ms = typeof b.elapsed_ms === "number" ? Math.round(b.elapsed_ms) : Math.round(performance.now() - started);
-      addMessage("bot", b.reply, "JARVIS \u00B7 " + (LANG_NAMES[b.language] || b.language) + " \u00B7 " + ms + " ms");
+      addMessage(
+        "bot",
+        b.reply,
+        "JARVIS \u00B7 " + (LANG_NAMES[b.language] || b.language) + " \u00B7 " + ms + " ms",
+        false,
+        b.citations || []
+      );
       ramBadge.textContent = fmtRam(b.ram_available_mb);
     }).catch(function (err) {
       pending.remove();
@@ -220,6 +546,7 @@
   }
 
   form.addEventListener("submit", function (e) { e.preventDefault(); sendMessage(); });
+  uploadBtn.addEventListener("click", uploadSelectedFile);
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
@@ -242,6 +569,7 @@
   });
 
   refreshHealth();
+  refreshDocuments();
   setInterval(refreshHealth, 15000);
   input.focus();
 })();

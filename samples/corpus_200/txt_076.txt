@@ -1,0 +1,8 @@
+ናይ ሕርሻ ምኽሪ 076
+Language: Tigrinya (tir)
+Document identifier: TXT-076
+
+ጣፍ ኣብ ደጋታት ኢትዮጵያ ዝበቍል ቀንዲ ናይ መግቢ እኽሊ እዩ። ካብ ጣፍ እንጀራ ይዳሎ።
+
+Topic: Data Compression
+Compression reduces file size. Lossless compression keeps every byte intact, while lossy compression discards some detail.

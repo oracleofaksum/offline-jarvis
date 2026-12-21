@@ -1,0 +1,8 @@
+English Farming Note 077
+Language: English (eng)
+Document identifier: TXT-077
+
+Drip irrigation saves water by delivering it directly to the roots of each plant.
+
+Topic: Character Encoding
+UTF-8 encodes Unicode characters, including Ethiopic letters, using one to four bytes per character.

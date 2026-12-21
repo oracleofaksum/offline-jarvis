@@ -1,0 +1,8 @@
+የአማርኛ ማስታወሻ 050
+Language: Amharic (amh)
+Document identifier: TXT-050
+
+ከመስመር ውጭ የሚሰራ ረዳት ሰነዶችን በአካባቢው ኮምፒውተር ላይ ብቻ ያከማቻል። ኢንተርኔት አያስፈልግም።
+
+Topic: Soil Moisture Sensors
+A capacitive soil moisture sensor outputs an analog voltage that falls as the soil becomes wetter, which helps schedule irrigation.

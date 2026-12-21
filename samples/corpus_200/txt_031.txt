@@ -1,0 +1,8 @@
+Yaadannoo Seenaa 031
+Language: Afaan Oromo (orm)
+Document identifier: TXT-031
+
+Finfinneen magaalaa guddoo Itoophiyaa yoo taatu, bara 1886 hundeeffamte.
+
+Topic: Local Networks
+A local area network can connect classroom computers to one server without any internet connection.

@@ -1,0 +1,8 @@
+English Health Note 009
+Language: English (eng)
+Document identifier: TXT-009
+
+Washing hands with soap and drinking safe water are simple ways to prevent many common illnesses.
+
+Topic: Serial Communication
+Arduino boards exchange data with a computer over USB serial, commonly at 9600 baud, sending one line of sensor readings at a time.

@@ -1,0 +1,8 @@
+ናይ ትግርኛ መዘኻኸሪ 036
+Language: Tigrinya (tir)
+Document identifier: TXT-036
+
+ካብ መስመር ወጻኢ ዝሰርሕ ሓጋዚ ሰነዳት ኣብ ናይ ከባቢ ኮምፕዩተር ጥራይ የቐምጥ። ኢንተርነት ኣየድልን።
+
+Topic: Data Compression
+Compression reduces file size. Lossless compression keeps every byte intact, while lossy compression discards some detail.

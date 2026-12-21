@@ -1,0 +1,8 @@
+Yaadannoo Afaan Oromoo 003
+Language: Afaan Oromo (orm)
+Document identifier: TXT-003
+
+Gargaaraan kompiitaraa interneetii malee hojjetu sanadoota kompiitara naannoo irratti qofa kuusa.
+
+Topic: Ethiopic Script
+The Ethiopic script, also called Ge'ez script, is an abugida used to write Amharic and Tigrinya, where each symbol represents a consonant plus a vowel.

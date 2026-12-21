@@ -1,0 +1,8 @@
+ናይ ሕርሻ ምኽሪ 028
+Language: Tigrinya (tir)
+Document identifier: TXT-028
+
+ጣፍ ኣብ ደጋታት ኢትዮጵያ ዝበቍል ቀንዲ ናይ መግቢ እኽሊ እዩ። ካብ ጣፍ እንጀራ ይዳሎ።
+
+Topic: Python Virtual Environments
+A Python virtual environment keeps project packages separate from the system installation and is created with python3 -m venv.

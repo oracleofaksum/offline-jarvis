@@ -1,0 +1,8 @@
+Gorsa Qonnaa 075
+Language: Afaan Oromo (orm)
+Document identifier: TXT-075
+
+Xaafiin midhaan nyaataa guddaa Itoophiyaa keessatti beekamu yoo ta'u, irraa buddeenni qophaa'a.
+
+Topic: Scheduled Tasks
+Scheduled tasks run automatically at set times, for example backing up a database every night.

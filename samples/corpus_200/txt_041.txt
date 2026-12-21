@@ -1,0 +1,8 @@
+English Health Note 041
+Language: English (eng)
+Document identifier: TXT-041
+
+Washing hands with soap and drinking safe water are simple ways to prevent many common illnesses.
+
+Topic: Offline AI Assistants
+An offline AI assistant keeps every model, index and document on the local computer, so no question or file ever leaves the device.

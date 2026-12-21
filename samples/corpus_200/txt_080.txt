@@ -1,0 +1,8 @@
+ናይ ታሪኽ መዘኻኸሪ 080
+Language: Tigrinya (tir)
+Document identifier: TXT-080
+
+ኣኽሱም ጥንታዊት ከተማ ኮይና ብነዋሕቲ ናይ እምኒ ሓወልትታታ ትፍለጥ።
+
+Topic: Access Control
+Access control limits who can read, upload or delete documents on a shared computer.

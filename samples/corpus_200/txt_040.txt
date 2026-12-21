@@ -1,0 +1,8 @@
+ናይ ጥዕና ምኽሪ 040
+Language: Tigrinya (tir)
+Document identifier: TXT-040
+
+ኢድ ብሳሙና ምሕጻብን ጽሩይ ማይ ምስታይን ብዙሓት ሕማማት ንምክልኻል ይሕግዝ።
+
+Topic: Access Control
+Access control limits who can read, upload or delete documents on a shared computer.

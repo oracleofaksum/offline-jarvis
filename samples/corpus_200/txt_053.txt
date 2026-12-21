@@ -1,0 +1,8 @@
+English Hardware Note 053
+Language: English (eng)
+Document identifier: TXT-053
+
+A small solar kit with a battery and LED lamps can power lights for a rural classroom at night.
+
+Topic: Inverters
+An inverter converts battery direct current into alternating current for household appliances, and pure sine wave inverters suit sensitive electronics.

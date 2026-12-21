@@ -1,0 +1,8 @@
+የግብርና ምክር 042
+Language: Amharic (amh)
+Document identifier: TXT-042
+
+ጤፍ በኢትዮጵያ ደጋማ ቦታዎች የሚበቅል ዋና የምግብ ሰብል ነው። ከጤፍ እንጀራ ይዘጋጃል።
+
+Topic: Document Ingestion
+Document ingestion reads text, Markdown, PDF and image files, extracts text per page, and records the source filename with each chunk.

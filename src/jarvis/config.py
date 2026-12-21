@@ -1,14 +1,18 @@
 """Project configuration for Offline JARVIS.
 
 Four supported languages only: English (eng), Amharic (amh),
-Afaan Oromo (orm) and Tigrinya (tir). Somali and Afar are not supported.
+Afaan Oromo (orm) and Tigrinya (tir).
 """
 import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = PROJECT_ROOT / "models"
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = Path(os.environ.get("JARVIS_DATA_DIR", str(PROJECT_ROOT / "data")))
+DB_PATH = DATA_DIR / "jarvis.db"
+LANCEDB_DIR = DATA_DIR / "lancedb"
+LANCEDB_TABLE = "jarvis_chunks"
+AUDIT_LOG_PATH = DATA_DIR / "audit.jsonl"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 SUPPORTED_LANGUAGES = ("eng", "amh", "orm", "tir")
@@ -37,6 +41,10 @@ SERVER_HOST = "127.0.0.1"
 SERVER_PORT = 8000
 
 MAX_HISTORY_TURNS = 10
+
+ENCODER_DIM = 384
+RAG_TOP_K = 3
+RAG_MIN_RELEVANCE = 0.18
 
 
 def is_supported_language(code) -> bool:

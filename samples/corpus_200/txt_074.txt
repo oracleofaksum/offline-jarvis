@@ -1,0 +1,8 @@
+የግብርና ምክር 074
+Language: Amharic (amh)
+Document identifier: TXT-074
+
+ጤፍ በኢትዮጵያ ደጋማ ቦታዎች የሚበቅል ዋና የምግብ ሰብል ነው። ከጤፍ እንጀራ ይዘጋጃል።
+
+Topic: Speech Synthesis
+Speech synthesis converts text into spoken audio, making information accessible to users who cannot read the screen.

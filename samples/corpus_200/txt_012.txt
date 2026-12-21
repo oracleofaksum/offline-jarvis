@@ -1,0 +1,8 @@
+ናይ ሕርሻ ምኽሪ 012
+Language: Tigrinya (tir)
+Document identifier: TXT-012
+
+ጣፍ ኣብ ደጋታት ኢትዮጵያ ዝበቍል ቀንዲ ናይ መግቢ እኽሊ እዩ። ካብ ጣፍ እንጀራ ይዳሎ።
+
+Topic: Battery Storage
+Deep-cycle batteries store solar energy for night use. Lithium iron phosphate batteries tolerate deeper discharge than lead-acid batteries.

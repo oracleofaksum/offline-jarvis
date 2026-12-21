@@ -1,0 +1,8 @@
+Yaadannoo Afaan Oromoo 051
+Language: Afaan Oromo (orm)
+Document identifier: TXT-051
+
+Gargaaraan kompiitaraa interneetii malee hojjetu sanadoota kompiitara naannoo irratti qofa kuusa.
+
+Topic: Light Sensors
+A light dependent resistor lowers its resistance as light increases, and a voltage divider turns that change into a readable analog value.

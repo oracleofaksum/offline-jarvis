@@ -1,0 +1,8 @@
+የአማርኛ ማስታወሻ 034
+Language: Amharic (amh)
+Document identifier: TXT-034
+
+ከመስመር ውጭ የሚሰራ ረዳት ሰነዶችን በአካባቢው ኮምፒውተር ላይ ብቻ ያከማቻል። ኢንተርኔት አያስፈልግም።
+
+Topic: Speech Synthesis
+Speech synthesis converts text into spoken audio, making information accessible to users who cannot read the screen.

@@ -1,0 +1,8 @@
+የታሪክ ማስታወሻ 030
+Language: Amharic (amh)
+Document identifier: TXT-030
+
+አክሱም ጥንታዊ ከተማ ስትሆን በረጃጅም የድንጋይ ሐውልቶቿ ትታወቃለች።
+
+Topic: CPU Performance
+CPU performance depends on clock speed, core count and cache size. Running several models at once can exhaust CPU time and memory.

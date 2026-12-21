@@ -1,0 +1,8 @@
+Yaadannoo Seenaa 079
+Language: Afaan Oromo (orm)
+Document identifier: TXT-079
+
+Finfinneen magaalaa guddoo Itoophiyaa yoo taatu, bara 1886 hundeeffamte.
+
+Topic: Error Handling
+Clear error messages for corrupt or unsupported files let a batch process skip bad files and continue with the rest.

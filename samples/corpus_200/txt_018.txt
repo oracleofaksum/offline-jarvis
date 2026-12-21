@@ -1,0 +1,8 @@
+የአማርኛ ማስታወሻ 018
+Language: Amharic (amh)
+Document identifier: TXT-018
+
+ከመስመር ውጭ የሚሰራ ረዳት ሰነዶችን በአካባቢው ኮምፒውተር ላይ ብቻ ያከማቻል። ኢንተርኔት አያስፈልግም።
+
+Topic: Beekeeping
+Traditional and modern hives both produce honey and beeswax, and bees also pollinate crops and wild plants.

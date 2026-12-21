@@ -1,0 +1,8 @@
+English Farming Note 013
+Language: English (eng)
+Document identifier: TXT-013
+
+Drip irrigation saves water by delivering it directly to the roots of each plant.
+
+Topic: Inverters
+An inverter converts battery direct current into alternating current for household appliances, and pure sine wave inverters suit sensitive electronics.

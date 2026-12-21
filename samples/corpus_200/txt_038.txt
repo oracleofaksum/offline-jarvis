@@ -1,0 +1,8 @@
+የጤና ምክር 038
+Language: Amharic (amh)
+Document identifier: TXT-038
+
+እጅን በሳሙና መታጠብ እና ንጹህ ውሃ መጠጣት ብዙ በሽታዎችን ለመከላከል ይረዳል።
+
+Topic: Database Indexes
+An index lets a database find rows quickly without scanning the whole table, at the cost of extra storage.

@@ -1,0 +1,8 @@
+ናይ ትግርኛ መዘኻኸሪ 020
+Language: Tigrinya (tir)
+Document identifier: TXT-020
+
+ካብ መስመር ወጻኢ ዝሰርሕ ሓጋዚ ሰነዳት ኣብ ናይ ከባቢ ኮምፕዩተር ጥራይ የቐምጥ። ኢንተርነት ኣየድልን።
+
+Topic: Malaria Prevention
+Sleeping under insecticide-treated bed nets and removing standing water near homes reduce mosquito bites and malaria transmission.

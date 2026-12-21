@@ -1,0 +1,8 @@
+Yaadannoo Afaan Oromoo 035
+Language: Afaan Oromo (orm)
+Document identifier: TXT-035
+
+Gargaaraan kompiitaraa interneetii malee hojjetu sanadoota kompiitara naannoo irratti qofa kuusa.
+
+Topic: Scheduled Tasks
+Scheduled tasks run automatically at set times, for example backing up a database every night.

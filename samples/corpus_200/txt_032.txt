@@ -1,0 +1,8 @@
+ናይ ታሪኽ መዘኻኸሪ 032
+Language: Tigrinya (tir)
+Document identifier: TXT-032
+
+ኣኽሱም ጥንታዊት ከተማ ኮይና ብነዋሕቲ ናይ እምኒ ሓወልትታታ ትፍለጥ።
+
+Topic: Offline Education
+Offline learning platforms let schools share textbooks and lessons on local servers when internet access is unavailable or expensive.

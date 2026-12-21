@@ -1,0 +1,8 @@
+English Hardware Note 037
+Language: English (eng)
+Document identifier: TXT-037
+
+A small solar kit with a battery and LED lamps can power lights for a rural classroom at night.
+
+Topic: Character Encoding
+UTF-8 encodes Unicode characters, including Ethiopic letters, using one to four bytes per character.

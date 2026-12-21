@@ -1,0 +1,8 @@
+ናይ ጥዕና ምኽሪ 008
+Language: Tigrinya (tir)
+Document identifier: TXT-008
+
+ኢድ ብሳሙና ምሕጻብን ጽሩይ ማይ ምስታይን ብዙሓት ሕማማት ንምክልኻል ይሕግዝ።
+
+Topic: Personal Data Redaction
+Personal data such as phone numbers and identification numbers can be masked before text is stored or shown in an answer.

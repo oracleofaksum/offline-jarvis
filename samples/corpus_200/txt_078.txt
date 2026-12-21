@@ -1,0 +1,8 @@
+የታሪክ ማስታወሻ 078
+Language: Amharic (amh)
+Document identifier: TXT-078
+
+አክሱም ጥንታዊ ከተማ ስትሆን በረጃጅም የድንጋይ ሐውልቶቿ ትታወቃለች።
+
+Topic: Database Indexes
+An index lets a database find rows quickly without scanning the whole table, at the cost of extra storage.

@@ -1,0 +1,8 @@
+ናይ ጥዕና ምኽሪ 072
+Language: Tigrinya (tir)
+Document identifier: TXT-072
+
+ኢድ ብሳሙና ምሕጻብን ጽሩይ ማይ ምስታይን ብዙሓት ሕማማት ንምክልኻል ይሕግዝ።
+
+Topic: Offline Education
+Offline learning platforms let schools share textbooks and lessons on local servers when internet access is unavailable or expensive.

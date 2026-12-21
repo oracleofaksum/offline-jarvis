@@ -1,0 +1,8 @@
+English Health Note 073
+Language: English (eng)
+Document identifier: TXT-073
+
+Washing hands with soap and drinking safe water are simple ways to prevent many common illnesses.
+
+Topic: Machine Translation
+Machine translation converts text between languages. Small neural translation models can run locally on a CPU.
