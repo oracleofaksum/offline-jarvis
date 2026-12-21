@@ -165,7 +165,8 @@ def test_chat_service_rag_never_bypasses_retrieval(rag_env):
     svc = ChatService(llm=llm, translator=FakeTranslator(), rag_retriever=retriever, audit_logger=audit)
 
     out = svc.ask("What is DOC-001-P2?", use_rag="never")
-    assert out.reply == "Plain chat reply."
+    assert out.reply.endswith("Plain chat reply.")
+    assert out.knowledge_source == "offline_model"
     assert out.citations == []
 
 

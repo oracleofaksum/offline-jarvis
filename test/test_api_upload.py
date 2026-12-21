@@ -267,3 +267,13 @@ def test_index_ui_document_list_is_scrollable_and_shows_clear_status(client: Tes
     for marker in ("Ingesting ", "Indexed ", "Already indexed: ", "Error "):
         assert marker in html, f"upload status text missing: {marker}"
     assert "refreshDocuments()" in html
+
+
+def test_ui_document_library_is_collapsible_drawer(client):
+    html = client.get("/").text
+    assert '<details id="docDrawer">' in html
+    assert '<details id="docDrawer" open' not in html
+    assert 'id="docSummary"' in html
+    assert 'id="docList"' in html
+    assert 'id="docFile"' in html
+    assert 'id="uploadBtn"' in html

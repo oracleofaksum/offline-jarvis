@@ -51,6 +51,16 @@ SECURITY_REDACT_PII = True
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_MESSAGE_CHARS = 8000
 
+ALLOW_TOOLS = os.environ.get("JARVIS_ALLOW_TOOLS", "").strip().lower() in ("1", "true", "yes", "on")
+ALLOW_HARDWARE_SERIAL = os.environ.get("JARVIS_ALLOW_HARDWARE_SERIAL", "").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+ARDUINO_PORT = os.environ.get("JARVIS_ARDUINO_PORT", "").strip()
+ARDUINO_BAUDRATE = int(os.environ.get("JARVIS_ARDUINO_BAUDRATE", "9600"))
+
 
 def is_supported_language(code) -> bool:
     """True only for exactly one of the four supported language codes."""

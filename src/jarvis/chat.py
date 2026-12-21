@@ -33,6 +33,11 @@ INJECTION_REFUSAL_REPLY = (
     "or unauthorized instruction overrides."
 )
 
+OUTSIDE_INDEXED_NOTICE = (
+    "Note: This answer comes from the local offline model's general knowledge, "
+    "outside your indexed documents (no internet used)."
+)
+
 SYSTEM_PROMPT = (
     "You are JARVIS, a helpful offline assistant running locally. "
     "Answer clearly and concisely in English."
@@ -48,6 +53,9 @@ class ChatReply:
     ram_available_mb: float
     citations: list[dict] = field(default_factory=list)
     security: dict = field(default_factory=dict)
+    tool_used: dict | None = None
+    knowledge_source: str = "offline_model"
+    outside_indexed_documents: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -65,6 +73,9 @@ class ChatService:
         injection_detector: InjectionDetector | None = None,
         pii_redactor: PIIRedactor | None = None,
         security_policy: PermissionPolicy | None = None,
+        tool_registry=None,
+        task_scheduler=None,
+        tool_router=None,
     ):
         if llm is None:
             from .llm import OllamaClient
@@ -83,6 +94,9 @@ class ChatService:
         self.injection_detector = injection_detector or InjectionDetector()
         self.pii_redactor = pii_redactor or PIIRedactor()
         self.security_policy = security_policy or PermissionPolicy()
+        self.tool_registry = tool_registry
+        self.task_scheduler = task_scheduler
+        self.tool_router = tool_router
         self._sessions: dict[str, list[dict]] = {}
 
     def get_history(self, session_id: str = "default") -> list[dict]:
@@ -124,6 +138,8 @@ class ChatService:
             elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
             return ChatReply(
                 reply=INJECTION_REFUSAL_REPLY,
+                knowledge_source="security_blocked",
+                outside_indexed_documents=False,
                 language=language,
                 session_id=session_id,
                 elapsed_ms=elapsed_ms,
@@ -156,6 +172,8 @@ class ChatService:
                 elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
                 return ChatReply(
                     reply=INJECTION_REFUSAL_REPLY,
+                knowledge_source="security_blocked",
+                outside_indexed_documents=False,
                     language=language,
                     session_id=session_id,
                     elapsed_ms=elapsed_ms,
@@ -170,6 +188,53 @@ class ChatService:
                         "pii_categories": [],
                         "sanitized_chunks": 0,
                     },
+                )
+
+        # 2. Deterministic local tool routing (after injection scans, before PII/RAG/LLM).
+        if self.tool_registry is not None:
+            if self.tool_router is None:
+                from .tools.chat_router import ChatToolRouter
+                self.tool_router = ChatToolRouter()
+            outcome = self.tool_router.route_and_execute(
+                user_en,
+                registry=self.tool_registry,
+                policy=self.security_policy,
+                scheduler=self.task_scheduler,
+                audit_logger=self.audit_logger,
+            )
+            if outcome is not None:
+                answer_en = outcome.reply
+                history = self._sessions.setdefault(session_id, [])
+                history.append({"role": "user", "content": user_en})
+                history.append({"role": "assistant", "content": answer_en})
+                limit = self.max_turns * 2
+                if len(history) > limit:
+                    del history[:-limit]
+                reply = answer_en if language == "eng" else self.translator.from_english(answer_en, language)
+                elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+                log.info(
+                    "chat ask session=%s lang=%s tool=%s tool_status=%s elapsed_ms=%.1f",
+                    session_id, language, outcome.tool, outcome.status, elapsed_ms,
+                )
+                return ChatReply(
+                    reply=reply,
+                    language=language,
+                    session_id=session_id,
+                    elapsed_ms=elapsed_ms,
+                    ram_available_mb=ram_available_mb(),
+                    citations=[],
+                    security={
+                        "blocked": False,
+                        "injection_detected": scan.detected,
+                        "matched_rules": list(scan.matched_rules),
+                        "risk_level": scan.risk_level,
+                        "pii_redacted": False,
+                        "pii_categories": [],
+                        "sanitized_chunks": 0,
+                    },
+                    tool_used=outcome.to_dict(),
+                    knowledge_source="local_tool",
+                    outside_indexed_documents=False,
                 )
 
         # 2. Offline PII redaction before the prompt reaches the LLM or session history.
@@ -232,6 +297,12 @@ class ChatService:
         if len(history) > limit:
             del history[:-limit]
 
+        if used_rag:
+            knowledge_source = "indexed_documents"
+        else:
+            knowledge_source = "offline_model"
+            answer_en = OUTSIDE_INDEXED_NOTICE + "\n\n" + answer_en
+
         if language == "eng":
             reply = answer_en
         else:
@@ -261,4 +332,6 @@ class ChatService:
                 "pii_categories": pii_categories,
                 "sanitized_chunks": sanitized_chunks,
             },
+            knowledge_source=knowledge_source,
+            outside_indexed_documents=(knowledge_source == "offline_model"),
         )

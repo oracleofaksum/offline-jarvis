@@ -73,7 +73,8 @@ def service(llm, translator):
 def test_english_bypasses_translator(service, llm, translator):
     r = service.ask("When does the school open?", language="eng")
     assert isinstance(r, ChatReply)
-    assert r.reply == llm.answer
+    assert r.reply.endswith(llm.answer)
+    assert "outside your indexed documents" in r.reply
     assert r.language == "eng"
     assert translator.to_en_calls == []
     assert translator.from_en_calls == []
@@ -94,8 +95,10 @@ def test_translated_language_round_trip(service, llm, translator, lang):
     assert translator.to_en_calls == [("some question", lang)]
     # The LLM sees the English translation, never the original text.
     assert llm.calls[0][-1]["content"] == f"EN[{lang}] some question"
-    assert translator.from_en_calls == [(llm.answer, lang)]
-    assert r.reply == f"{lang.upper()}<<{llm.answer}>>"
+    assert len(translator.from_en_calls) == 1 and translator.from_en_calls[0][1] == lang
+    assert translator.from_en_calls[0][0].endswith(llm.answer)
+    assert r.reply.startswith(f"{lang.upper()}<<") and r.reply.endswith(f"{llm.answer}>>")
+    assert "outside your indexed documents" in r.reply
     assert r.language == lang
 
 

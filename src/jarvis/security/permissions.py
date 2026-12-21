@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 import logging
+import os
 from pathlib import Path
 import re
 from typing import Sequence
@@ -68,6 +69,27 @@ class PermissionPolicy:
     allowed_roots: tuple[Path, ...] = field(
         default_factory=lambda: (config.PROJECT_ROOT, config.DATA_DIR)
     )
+
+    @classmethod
+    def from_env(cls) -> "PermissionPolicy":
+        allowed = set(DEFAULT_ALLOWED_PERMISSIONS)
+        tools_env = os.environ.get("JARVIS_ALLOW_TOOLS")
+        hw_env = os.environ.get("JARVIS_ALLOW_HARDWARE_SERIAL")
+        allow_tools = (
+            tools_env.strip().lower() in ("1", "true", "yes", "on")
+            if tools_env is not None
+            else bool(config.ALLOW_TOOLS)
+        )
+        allow_hw = (
+            hw_env.strip().lower() in ("1", "true", "yes", "on")
+            if hw_env is not None
+            else bool(config.ALLOW_HARDWARE_SERIAL)
+        )
+        if allow_tools:
+            allowed.add(Permission.RUN_TOOLS)
+        if allow_hw:
+            allowed.add(Permission.HARDWARE_SERIAL)
+        return cls(allowed=frozenset(allowed))
 
     def is_allowed(self, permission: Permission) -> bool:
         return permission in self.allowed

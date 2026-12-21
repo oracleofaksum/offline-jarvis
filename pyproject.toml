@@ -21,6 +21,10 @@ dependencies = [
     "pillow>=10.0",
     "opencv-python-headless>=4.10",
     "pypdfium2>=4.30",
+    "numpy>=1.26",
+    "pydantic>=2.0",
+    "mcp>=1.9,<2",
+    "pyserial>=3.5",
 ]
 
 [project.optional-dependencies]
@@ -31,6 +35,7 @@ dev = [
 
 [project.scripts]
 offline-jarvis = "jarvis.server:main"
+offline-jarvis-mcp = "jarvis.tools.mcp:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

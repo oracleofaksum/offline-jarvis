@@ -304,7 +304,8 @@ def test_chat_and_session_clear_are_audited_without_raw_text(client: TestClient,
     assert d["session_id"] == "audit-s1"
     assert d["language"] == "amh"
     assert d["message_chars"] == len(secret)
-    assert d["reply_chars"] == len("Stub audit reply")
+    # Non-RAG replies include the offline-model outside-indexed-documents notice.
+    assert d["reply_chars"] > len("Stub audit reply")
     assert isinstance(d["elapsed_ms"], (int, float))
     assert chats[1]["details"]["status_code"] == 400
 

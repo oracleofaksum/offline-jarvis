@@ -23,6 +23,14 @@ from .chat import ChatService
 from .ingest import DocumentStore, IngestionError, IngestionPipeline
 from .llm import LLMUnavailableError, OllamaClient, ram_available_mb
 from .rag import HybridRetriever, LanceVectorStore, RetrievalEncoder, summarize_document
+from .tools import (
+    ArduinoController,
+    LocalMCPServer,
+    TaskScheduler,
+    ToolNotFoundError,
+    ToolRegistry,
+    build_default_registry,
+)
 from .security import (
     InjectionDetector,
     PIIRedactor,
@@ -50,6 +58,24 @@ class ChatRequest(BaseModel):
 class SecurityScanRequest(BaseModel):
     text: str
     source: str = "user"
+
+
+class ToolCallRequest(BaseModel):
+    tool: str
+    arguments: dict = {}
+
+
+class TaskCreateRequest(BaseModel):
+    name: str
+    action: str = "reminder"
+    payload: dict = {}
+    run_at: str | None = None
+    delay_seconds: int = 0
+    interval_seconds: int | None = None
+
+
+class ArduinoCommandRequest(BaseModel):
+    command: str
 
 
 def _extract_uploaded_file(content_type: str, headers: dict, body: bytes) -> tuple[str, bytes]:
@@ -99,6 +125,9 @@ def create_app(
     vector_store: LanceVectorStore | None = None,
     rag_retriever: HybridRetriever | None = None,
     permission_policy: PermissionPolicy | None = None,
+    task_scheduler: TaskScheduler | None = None,
+    arduino_controller: ArduinoController | None = None,
+    tool_registry: ToolRegistry | None = None,
 ) -> FastAPI:
     config.enforce_offline_env()
     configure_logging()
@@ -139,7 +168,11 @@ def create_app(
     app.state.audit_logger = audit_logger
     app.state.vector_store = vector_store
     app.state.rag_retriever = rag_retriever
-    app.state.permission_policy = permission_policy or PermissionPolicy()
+    app.state.permission_policy = permission_policy or PermissionPolicy.from_env()
+    app.state.task_scheduler = task_scheduler
+    app.state.arduino_controller = arduino_controller
+    app.state.tool_registry = tool_registry
+    app.state.mcp_server = None
     app.state.injection_detector = InjectionDetector()
     app.state.pii_redactor = PIIRedactor()
 
@@ -198,7 +231,14 @@ def create_app(
                 injection_detector=app.state.injection_detector,
                 pii_redactor=app.state.pii_redactor,
                 security_policy=policy(),
+                tool_registry=tools(),
+                task_scheduler=scheduler(),
             )
+        elif getattr(app.state.chat_service, "tool_registry", None) is None:
+            # Attach local tools to an injected chat service that has none.
+            app.state.chat_service.tool_registry = tools()
+            if getattr(app.state.chat_service, "task_scheduler", None) is None:
+                app.state.chat_service.task_scheduler = scheduler()
         return app.state.chat_service
 
     def pipeline() -> IngestionPipeline:
@@ -208,6 +248,44 @@ def create_app(
                 vector_store=vec_store(),
             )
         return app.state.ingestion_pipeline
+
+    def scheduler() -> TaskScheduler:
+        if app.state.task_scheduler is None:
+            injected = app.state.document_store
+            sched_db = Path(injected.db_path) if injected is not None else config.DB_PATH
+            app.state.task_scheduler = TaskScheduler(db_path=sched_db, audit_logger=audit_log())
+        return app.state.task_scheduler
+
+    def arduino() -> ArduinoController:
+        if app.state.arduino_controller is None:
+            app.state.arduino_controller = ArduinoController(
+                port=config.ARDUINO_PORT or None,
+                baudrate=config.ARDUINO_BAUDRATE,
+                audit_logger=audit_log(),
+            )
+        return app.state.arduino_controller
+
+    def tools() -> ToolRegistry:
+        if app.state.tool_registry is None:
+            app.state.tool_registry = build_default_registry(
+                document_store=doc_store(),
+                rag_retriever=retriever(),
+                scheduler=scheduler(),
+                arduino=arduino(),
+                allowed_roots=policy().allowed_roots,
+                policy_provider=policy,
+                audit_logger=audit_log(),
+            )
+        return app.state.tool_registry
+
+    def mcp_server() -> LocalMCPServer:
+        if app.state.mcp_server is None:
+            app.state.mcp_server = LocalMCPServer(
+                registry=tools(),
+                policy_provider=policy,
+                audit_logger=audit_log(),
+            )
+        return app.state.mcp_server
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
@@ -240,6 +318,7 @@ def create_app(
             "ollama_ok": OllamaClient().is_available(),
             "ram_available_mb": ram_available_mb(),
             "indexed_documents": doc_store().count_documents(),
+            "tools_count": len(tools().list_tools()),
         }
 
     @app.get("/api/security/status")
@@ -324,6 +403,8 @@ def create_app(
             pii_redacted=bool(sec.get("pii_redacted", False)),
             injection_blocked=bool(sec.get("blocked", False)),
             sanitized_chunks=int(sec.get("sanitized_chunks", 0)),
+            tool_used=(reply.tool_used or {}).get("tool") if reply.tool_used else None,
+            tool_status=(reply.tool_used or {}).get("status") if reply.tool_used else None,
             elapsed_ms=_elapsed_ms(t0),
             status_code=200,
         )
@@ -460,6 +541,100 @@ def create_app(
         events = audit.recent(limit=clamped)
         log.info("audit trail read limit=%d returned=%d path=%s", clamped, len(events), audit.path)
         return {"events": events, "count": len(events), "audit_log_path": str(audit.path)}
+
+
+    @app.get("/api/tools")
+    def list_tools():
+        registered = tools().list_tools()
+        return {
+            "tools": registered,
+            "count": len(registered),
+            "tools_enabled": policy().is_allowed(Permission.RUN_TOOLS),
+            "hardware_serial_enabled": policy().is_allowed(Permission.HARDWARE_SERIAL),
+        }
+
+    @app.post("/api/tools/call")
+    def call_tool(req: ToolCallRequest):
+        try:
+            result = tools().call_tool(
+                req.tool,
+                req.arguments,
+                policy=policy(),
+                audit_logger=audit_log(),
+            )
+        except ToolNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionDeniedError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return result.to_dict()
+
+    @app.post("/api/mcp")
+    async def mcp_rpc(request: Request):
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse(
+                status_code=400,
+                content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
+            )
+        return mcp_server().handle_request(payload, policy=policy())
+
+    @app.get("/api/tasks")
+    def list_tasks(status: str | None = None, limit: int = 100):
+        items = [t.to_dict() for t in scheduler().list_tasks(status=status, limit=limit)]
+        return {"tasks": items, "count": len(items)}
+
+    @app.post("/api/tasks")
+    def create_task(req: TaskCreateRequest):
+        require_permission(Permission.RUN_TOOLS)
+        try:
+            task = scheduler().create_task(
+                name=req.name,
+                action=req.action,
+                payload=req.payload,
+                run_at=req.run_at,
+                delay_seconds=req.delay_seconds,
+                interval_seconds=req.interval_seconds,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return JSONResponse(status_code=201, content=task.to_dict())
+
+    @app.post("/api/tasks/run-due")
+    def run_due_tasks():
+        require_permission(Permission.RUN_TOOLS)
+        def _exec_tool(tool_name: str, tool_args: dict):
+            res = tools().call_tool(tool_name, tool_args, policy=policy(), audit_logger=audit_log())
+            return res.data
+        executed = scheduler().run_due_tasks(tool_executor=_exec_tool)
+        return {"executed": executed, "count": len(executed)}
+
+    @app.delete("/api/tasks/{task_id}")
+    def cancel_task(task_id: str):
+        require_permission(Permission.RUN_TOOLS)
+        canceled = scheduler().cancel_task(task_id)
+        if not canceled:
+            raise HTTPException(status_code=404, detail=f"Task not found: {task_id}")
+        return {"task_id": task_id, "canceled": True}
+
+    @app.get("/api/hardware/arduino/status")
+    def arduino_status():
+        info = arduino().status()
+        info["hardware_serial_enabled"] = policy().is_allowed(Permission.HARDWARE_SERIAL)
+        return info
+
+    @app.post("/api/hardware/arduino/command")
+    def arduino_command(req: ArduinoCommandRequest):
+        try:
+            return arduino().send_command(req.command, policy=policy(), audit_logger=audit_log())
+        except PermissionDeniedError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return app
 

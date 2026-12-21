@@ -1,9 +1,23 @@
 """Local Llama inference through Ollama, using only the Python standard library."""
 import json
+from urllib.parse import urlparse
 import urllib.error
 import urllib.request
 
 from .config import DEFAULT_MODEL, OLLAMA_URL
+
+
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def assert_loopback_url(base_url: str) -> None:
+    """Reject any LLM base URL that is not on the local loopback interface."""
+    parsed = urlparse(base_url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in ("http", "https") or host not in LOOPBACK_HOSTS:
+        raise ValueError(
+            f"Offline JARVIS only allows a loopback local LLM URL (127.0.0.1, localhost, ::1); got {base_url!r}"
+        )
 
 
 class LLMUnavailableError(RuntimeError):
@@ -27,6 +41,7 @@ class OllamaClient:
 
     def __init__(self, base_url: str = OLLAMA_URL, model: str = DEFAULT_MODEL,
                  timeout: float = 180.0):
+        assert_loopback_url(base_url)
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout

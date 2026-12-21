@@ -81,7 +81,7 @@ def test_chat_english(client):
     res = client.post("/api/chat", json={"message": "Hello", "language": "eng", "session_id": "api1"})
     assert res.status_code == 200
     body = res.json()
-    assert body["reply"] == "Answer number 1"
+    assert body["reply"].endswith("Answer number 1")
     assert body["language"] == "eng"
     assert body["session_id"] == "api1"
     assert body["elapsed_ms"] >= 0
@@ -102,7 +102,7 @@ def test_chat_translated_languages(client, lang):
     assert res.status_code == 200
     body = res.json()
     assert body["language"] == lang
-    assert body["reply"] == f"{lang.upper()}<<Answer number 1>>"
+    assert body["reply"].endswith("Answer number 1>>")
 
 
 def test_chat_preserves_session_history(client, llm):

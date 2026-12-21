@@ -121,6 +121,10 @@
   .source-item.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(61,214,198,.35); }
   .source-head { font-weight: 600; color: var(--text); margin-bottom: 3px; }
   .source-snippet { color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .tool-note { margin-top: 6px; margin-right: 6px; display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(61, 214, 198, 0.12); color: #7fe7dc; border: 1px solid rgba(61, 214, 198, 0.4); }
+  .tool-note.denied, .tool-note.error { background: rgba(240, 180, 41, 0.14); color: #fcd34d; border-color: rgba(240, 180, 41, 0.4); }
+  .source-note { margin-top: 6px; margin-right: 6px; display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+  .source-note.indexed { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
   .security-note { margin-top: 6px; display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
   .meta { font-size: 11px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
   .typing .bubble::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--accent); }
@@ -133,6 +137,18 @@
   }
   textarea:focus, select:focus { outline: none; border-color: var(--accent2); }
   .hint { max-width: 860px; margin: 8px auto 0; font-size: 11px; color: var(--muted); text-align: right; }
+  .toolsbar { border-bottom: 1px solid var(--line); background: rgba(18,24,33,.65); padding: 6px 16px; }
+  .toolsbar-inner { max-width: 860px; margin: 0 auto; }
+  details#docDrawer summary, details#toolsDrawer summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; font-size: 12px; color: var(--muted); padding: 4px 0; user-select: none;
+  }
+  details#docDrawer summary::-webkit-details-marker, details#toolsDrawer summary::-webkit-details-marker { display: none; }
+  .docbar-body { padding: 8px 0 4px; }
+  .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; padding: 8px 0 4px; font-size: 12px; }
+  .tools-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .tools-card h4 { margin: 0 0 6px; font-size: 12px; color: var(--text); }
+  .tools-meta { color: var(--muted); font-size: 11px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -164,16 +180,47 @@
 
 <section class="docbar" aria-label="Document Library">
   <div class="docbar-inner">
-    <div class="docbar-top">
-      <span class="docbar-title">Document Library</span>
-      <span class="sub" id="docSummary">0 documents indexed locally</span>
-      <div class="doc-upload">
-        <input id="docFile" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.bmp,.tiff,.webp" aria-label="Choose document to upload">
-        <button id="uploadBtn" type="button">Upload</button>
+    <details id="docDrawer">
+      <summary>
+        <span class="docbar-title">Document Library</span>
+        <span class="sub" id="docSummary">0 documents indexed locally</span>
+      </summary>
+      <div class="docbar-body">
+        <div class="docbar-top">
+          <div class="doc-upload">
+            <input id="docFile" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.bmp,.tiff,.webp" aria-label="Choose document to upload">
+            <button id="uploadBtn" type="button">Upload</button>
+          </div>
+        </div>
+        <div id="uploadStatus" role="status"></div>
+        <div id="docList"></div>
       </div>
-    </div>
-    <div id="uploadStatus" role="status"></div>
-    <div id="docList"></div>
+    </details>
+  </div>
+</section>
+
+<section class="toolsbar" aria-label="Local Tools and Scheduler">
+  <div class="toolsbar-inner">
+    <details id="toolsDrawer">
+      <summary>
+        <span><strong>Local Tools &amp; Scheduler</strong></span>
+        <span class="sub" id="toolsSummary">Loading local tools&hellip;</span>
+      </summary>
+      <div class="tools-grid">
+        <div class="tools-card">
+          <h4>Local MCP Tools</h4>
+          <div class="tools-meta" id="toolsListMeta">Checking registered tools&hellip;</div>
+        </div>
+        <div class="tools-card">
+          <h4>Scheduled Tasks</h4>
+          <div class="tools-meta" id="tasksListMeta">Checking scheduled tasks&hellip;</div>
+        </div>
+        <div class="tools-card">
+          <h4>Arduino Serial</h4>
+          <div class="tools-meta" id="arduinoMeta">Checking serial controller&hellip;</div>
+        </div>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -475,7 +522,7 @@
     }
   }
 
-  function addMessage(role, text, meta, isError, citations, securityInfo) {
+  function addMessage(role, text, meta, isError, citations, securityInfo, toolUsed, sourceInfo) {
     if (empty) { empty.remove(); empty = null; }
     var wrap = document.createElement("div");
     wrap.className = "msg " + role + (isError ? " error" : "");
@@ -508,6 +555,23 @@
         sn.textContent = "Security: " + notes.join(" \u00B7 ");
         wrap.appendChild(sn);
       }
+    }
+    if (role === "bot" && sourceInfo && sourceInfo.outside_indexed_documents === true) {
+      var srcNote = document.createElement("div");
+      srcNote.className = "source-note";
+      srcNote.textContent = "Source: Offline local model (outside indexed documents, no internet)";
+      wrap.appendChild(srcNote);
+    } else if (role === "bot" && sourceInfo && sourceInfo.knowledge_source === "indexed_documents") {
+      var idxNote = document.createElement("div");
+      idxNote.className = "source-note indexed";
+      idxNote.textContent = "Source: Indexed documents";
+      wrap.appendChild(idxNote);
+    }
+    if (role === "bot" && toolUsed && toolUsed.tool) {
+      var tn = document.createElement("div");
+      tn.className = "tool-note" + (toolUsed.status && toolUsed.status !== "ok" ? " " + toolUsed.status : "");
+      tn.textContent = "Tool: " + toolUsed.tool + " (" + (toolUsed.status || "ok") + ")";
+      wrap.appendChild(tn);
     }
     if (meta) {
       var m = document.createElement("div");
@@ -559,8 +623,13 @@
         "JARVIS \u00B7 " + (LANG_NAMES[b.language] || b.language) + " \u00B7 " + ms + " ms",
         false,
         b.citations || [],
-        b.security || null
+        b.security || null,
+        b.tool_used || null,
+        { knowledge_source: b.knowledge_source || null, outside_indexed_documents: b.outside_indexed_documents === true }
       );
+      if (b.tool_used) {
+        refreshToolsDrawer();
+      }
       ramBadge.textContent = fmtRam(b.ram_available_mb);
     }).catch(function (err) {
       pending.remove();
@@ -594,8 +663,59 @@
     refreshHealth();
   });
 
+  function refreshToolsDrawer() {
+    return refreshToolsStatus();
+  }
+
+  function refreshToolsStatus() {
+    var toolsSummary = document.getElementById("toolsSummary");
+    var toolsListMeta = document.getElementById("toolsListMeta");
+    var tasksListMeta = document.getElementById("tasksListMeta");
+    var arduinoMeta = document.getElementById("arduinoMeta");
+    if (!toolsSummary) return;
+
+    Promise.all([
+      fetch("/api/tools").then(function (r) { return r.json(); }).catch(function () { return null; }),
+      fetch("/api/tasks").then(function (r) { return r.json(); }).catch(function () { return null; }),
+      fetch("/api/hardware/arduino/status").then(function (r) { return r.json(); }).catch(function () { return null; })
+    ]).then(function (results) {
+      var t = results[0];
+      var s = results[1];
+      var a = results[2];
+      var tCount = t && typeof t.count === "number" ? t.count : 0;
+      var sCount = s && typeof s.count === "number" ? s.count : 0;
+      var aMode = a ? (a.simulated ? "DEMO / SIMULATED" : (a.mode || "unavailable")) : "unavailable";
+      toolsSummary.textContent = tCount + " tools · " + sCount + " tasks · Arduino: " + aMode;
+
+      if (t && toolsListMeta) {
+        var names = (t.tools || []).map(function (x) { return x.name; }).join(", ");
+        var permText = t.tools_enabled ? "enabled" : "permission-gated (read-only)";
+        toolsListMeta.textContent = tCount + " registered (" + permText + "): " + (names || "none");
+      }
+      if (s && tasksListMeta) {
+        if (!sCount) {
+          tasksListMeta.textContent = "No scheduled tasks.";
+        } else {
+          tasksListMeta.textContent = (s.tasks || []).slice(0, 5).map(function (x) {
+            return x.name + " [" + x.status + "]";
+          }).join("; ");
+        }
+      }
+      if (a && arduinoMeta) {
+        var hwPerm = a.hardware_serial_enabled ? "enabled" : "permission-gated";
+        if (a.simulated) {
+          arduinoMeta.textContent = "DEMO / SIMULATED (no physical Arduino connected · " + a.port + ") · " + hwPerm;
+        } else {
+          var hwState = a.hardware_connected ? "connected" : "disconnected";
+          arduinoMeta.textContent = "HARDWARE (" + a.port + ", " + hwState + ") · " + hwPerm;
+        }
+      }
+    });
+  }
+
   refreshHealth();
   refreshDocuments();
+  refreshToolsStatus();
   setInterval(refreshHealth, 15000);
   input.focus();
 })();
