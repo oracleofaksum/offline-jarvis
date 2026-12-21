@@ -1,0 +1,26 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Downloaded models and caches
+docs/
+models/
+.ollama/
+*.gguf
+
+# Generated data and test outputs
+data/
+samples/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets
+.env
+.env.*
+
+# Editor files
+.vscode/
+.idea/

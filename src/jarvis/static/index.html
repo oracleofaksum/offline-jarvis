@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline JARVIS</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #121821; --panel2: #18212d; --line: #243142;
+    --text: #e6edf5; --muted: #8a9bb0; --accent: #3dd6c6; --accent2: #1f8f86;
+    --user: #1d3a52; --bot: #18212d; --warn: #f0b429; --bad: #ef5b5b; --ok: #3ecf8e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #14202c 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Segoe UI", "Noto Sans Ethiopic", "Nyala", system-ui, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 22px; border-bottom: 1px solid var(--line); background: rgba(18,24,33,.85);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 2px solid var(--accent); box-shadow: 0 0 14px rgba(61,214,198,.45) inset, 0 0 10px rgba(61,214,198,.35);
+    display: grid; place-items: center; color: var(--accent); font-weight: 700;
+  }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .08em; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .status { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--muted); white-space: nowrap;
+  }
+  .badge.offline { color: var(--accent); border-color: var(--accent2); }
+  .badge.ok { color: var(--ok); }
+  .badge.bad { color: var(--bad); }
+  select, button {
+    font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent2); }
+  button.primary { background: var(--accent2); border-color: var(--accent2); color: #04110f; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  main { flex: 1; overflow-y: auto; padding: 24px 16px; }
+  #thread { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .empty { text-align: center; color: var(--muted); margin-top: 18vh; }
+  .empty h2 { color: var(--accent); font-weight: 500; letter-spacing: .06em; }
+  .msg { display: flex; flex-direction: column; max-width: 78%; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.bot { align-self: flex-start; align-items: flex-start; }
+  .bubble {
+    padding: 11px 15px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word;
+    border: 1px solid var(--line);
+  }
+  .user .bubble { background: var(--user); border-bottom-right-radius: 4px; }
+  .bot .bubble { background: var(--bot); border-bottom-left-radius: 4px; }
+  .bot.error .bubble { border-color: var(--bad); color: #ffb3b3; }
+  .meta { font-size: 11px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
+  .typing .bubble::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--accent); }
+  @keyframes blink { 50% { opacity: 0; } }
+  footer { border-top: 1px solid var(--line); padding: 14px 16px 18px; background: rgba(18,24,33,.85); }
+  form { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
+  textarea {
+    flex: 1; resize: none; min-height: 46px; max-height: 160px; font: inherit; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  }
+  textarea:focus, select:focus { outline: none; border-color: var(--accent2); }
+  .hint { max-width: 860px; margin: 8px auto 0; font-size: 11px; color: var(--muted); text-align: right; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">J</div>
+    <div>
+      <h1>OFFLINE JARVIS</h1>
+      <div class="sub">Local AI &middot; Internet not required</div>
+    </div>
+  </div>
+  <div class="status">
+    <span class="badge offline" id="offlineBadge">&#9679; Offline mode</span>
+    <span class="badge" id="modelBadge">Model: &hellip;</span>
+    <span class="badge" id="ollamaBadge">Ollama: &hellip;</span>
+    <span class="badge" id="ramBadge">RAM: &hellip;</span>
+    <label class="badge" for="lang">Language</label>
+    <select id="lang" aria-label="Language">
+      <option value="eng">English</option>
+      <option value="amh">አማርኛ</option>
+      <option value="orm">Afaan Oromo</option>
+      <option value="tir">ትግርኛ</option>
+    </select>
+    <button id="newChat" type="button">New Chat</button>
+  </div>
+</header>
+
+<main>
+  <div id="thread">
+    <div class="empty" id="empty">
+      <h2>Good day, sir.</h2>
+      <div>Ask me anything in English, Amharic, Afaan Oromo or Tigrinya.</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <form id="form">
+    <textarea id="input" rows="1" placeholder="Message JARVIS&hellip;" aria-label="Message"></textarea>
+    <button class="primary" id="send" type="submit">Send</button>
+  </form>
+  <div class="hint">Enter to send &middot; Shift+Enter for a new line &middot; Runs locally on this computer</div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var thread = document.getElementById("thread");
+  var empty = document.getElementById("empty");
+  var form = document.getElementById("form");
+  var input = document.getElementById("input");
+  var send = document.getElementById("send");
+  var lang = document.getElementById("lang");
+  var newChat = document.getElementById("newChat");
+  var modelBadge = document.getElementById("modelBadge");
+  var ollamaBadge = document.getElementById("ollamaBadge");
+  var ramBadge = document.getElementById("ramBadge");
+  var offlineBadge = document.getElementById("offlineBadge");
+
+  var LANG_NAMES = { eng: "English", amh: "አማርኛ", orm: "Afaan Oromo", tir: "ትግርኛ" };
+  var sessionId = makeSessionId();
+  var busy = false;
+
+  function makeSessionId() {
+    return "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function fmtRam(mb) {
+    if (typeof mb !== "number") return "RAM: n/a";
+    return mb >= 1024 ? "RAM: " + (mb / 1024).toFixed(1) + " GB free" : "RAM: " + Math.round(mb) + " MB free";
+  }
+
+  function refreshHealth() {
+    fetch("/health").then(function (r) { return r.json(); }).then(function (h) {
+      modelBadge.textContent = "Model: " + h.model;
+      ollamaBadge.textContent = "Ollama: " + (h.ollama_ok ? "ready" : "unreachable");
+      ollamaBadge.className = "badge " + (h.ollama_ok ? "ok" : "bad");
+      ramBadge.textContent = fmtRam(h.ram_available_mb);
+      offlineBadge.textContent = (h.offline ? "\u25CF" : "\u25CB") + " " + (h.offline ? "Offline mode" : "Online");
+    }).catch(function () {
+      ollamaBadge.textContent = "Server: unreachable";
+      ollamaBadge.className = "badge bad";
+    });
+  }
+
+  function addMessage(role, text, meta, isError) {
+    if (empty) { empty.remove(); empty = null; }
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + role + (isError ? " error" : "");
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    if (meta) {
+      var m = document.createElement("div");
+      m.className = "meta";
+      m.textContent = meta;
+      wrap.appendChild(m);
+    }
+    thread.appendChild(wrap);
+    thread.parentNode.scrollTop = thread.parentNode.scrollHeight;
+    return wrap;
+  }
+
+  function setBusy(v) {
+    busy = v;
+    send.disabled = v;
+    input.disabled = v;
+  }
+
+  function sendMessage() {
+    var text = input.value.trim();
+    if (!text || busy) return;
+    var language = lang.value;
+    addMessage("user", text, LANG_NAMES[language] || language);
+    input.value = "";
+    input.style.height = "auto";
+    var pending = addMessage("bot", "", "thinking\u2026");
+    pending.className += " typing";
+    setBusy(true);
+    var started = performance.now();
+
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, language: language, session_id: sessionId })
+    }).then(function (r) {
+      return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
+    }).then(function (res) {
+      pending.remove();
+      if (!res.ok) {
+        var detail = res.body && res.body.detail ? (typeof res.body.detail === "string" ? res.body.detail : JSON.stringify(res.body.detail)) : "Request failed";
+        addMessage("bot", "Error " + res.status + ": " + detail, null, true);
+        return;
+      }
+      var b = res.body;
+      var ms = typeof b.elapsed_ms === "number" ? Math.round(b.elapsed_ms) : Math.round(performance.now() - started);
+      addMessage("bot", b.reply, "JARVIS \u00B7 " + (LANG_NAMES[b.language] || b.language) + " \u00B7 " + ms + " ms");
+      ramBadge.textContent = fmtRam(b.ram_available_mb);
+    }).catch(function (err) {
+      pending.remove();
+      addMessage("bot", "Could not reach the local JARVIS server: " + err, null, true);
+    }).then(function () {
+      setBusy(false);
+      input.focus();
+    });
+  }
+
+  form.addEventListener("submit", function (e) { e.preventDefault(); sendMessage(); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  input.addEventListener("input", function () {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  });
+  newChat.addEventListener("click", function () {
+    var old = sessionId;
+    sessionId = makeSessionId();
+    fetch("/api/sessions/" + encodeURIComponent(old), { method: "DELETE" }).catch(function () {});
+    thread.innerHTML = "";
+    empty = document.createElement("div");
+    empty.className = "empty";
+    empty.id = "empty";
+    empty.innerHTML = "<h2>Good day, sir.</h2><div>New conversation started.</div>";
+    thread.appendChild(empty);
+    input.focus();
+    refreshHealth();
+  });
+
+  refreshHealth();
+  setInterval(refreshHealth, 15000);
+  input.focus();
+})();
+</script>
+</body>
+</html>
