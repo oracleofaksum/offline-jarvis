@@ -14,12 +14,22 @@ from pathlib import Path
 import time
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+import base64
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from . import config
 from .audit import AuditLogger, configure_logging
 from .chat import ChatService
+from .i18n import SUPPORTED_UI_LANGUAGES, get_all_ui_strings, get_ui_strings
+from .voice import (
+    ALLOWED_AUDIO_EXTENSIONS,
+    MAX_AUDIO_BYTES,
+    MAX_TTS_CHARS,
+    VoiceError,
+    VoiceService,
+    VoiceUnavailableError,
+)
 from .ingest import DocumentStore, IngestionError, IngestionPipeline
 from .llm import LLMUnavailableError, OllamaClient, ram_available_mb
 from .rag import HybridRetriever, LanceVectorStore, RetrievalEncoder, summarize_document
@@ -78,6 +88,50 @@ class ArduinoCommandRequest(BaseModel):
     command: str
 
 
+class VoiceSynthesizeRequest(BaseModel):
+    text: str
+    language: str = "eng"
+
+
+def _extract_audio_upload(
+    content_type: str, headers: dict, body: bytes
+) -> tuple[str, bytes, dict[str, str]]:
+    """Parse multipart/form-data audio + form fields using stdlib, or raw bytes + X-Filename."""
+    ct_lower = (content_type or "").lower()
+    fields: dict[str, str] = {}
+    if ct_lower.startswith("multipart/form-data"):
+        header_block = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1")
+        msg = BytesParser(policy=email_policy.default).parsebytes(header_block + body)
+        found_file: tuple[str, bytes] | None = None
+        for part in msg.iter_parts():
+            filename = part.get_filename()
+            field_name = part.get_param("name", header="content-disposition")
+            if filename is not None:
+                payload = part.get_payload(decode=True)
+                try:
+                    safe = sanitize_filename(filename)
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
+                found_file = (safe, payload if payload is not None else b"")
+            elif field_name:
+                val = part.get_content()
+                fields[str(field_name)] = str(val).strip() if val is not None else ""
+        if found_file is None:
+            raise HTTPException(status_code=400, detail="No audio file field found in multipart upload")
+        return found_file[0], found_file[1], fields
+    header_filename = headers.get("x-filename")
+    if header_filename:
+        try:
+            safe = sanitize_filename(header_filename)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return safe, body, fields
+    raise HTTPException(
+        status_code=400,
+        detail="Audio upload must be multipart/form-data with a file field or raw bytes with X-Filename header",
+    )
+
+
 def _extract_uploaded_file(content_type: str, headers: dict, body: bytes) -> tuple[str, bytes]:
     """Parse a multipart/form-data file upload using Python stdlib, or raw body + X-Filename."""
     ct_lower = (content_type or "").lower()
@@ -128,6 +182,7 @@ def create_app(
     task_scheduler: TaskScheduler | None = None,
     arduino_controller: ArduinoController | None = None,
     tool_registry: ToolRegistry | None = None,
+    voice_service: VoiceService | None = None,
 ) -> FastAPI:
     config.enforce_offline_env()
     configure_logging()
@@ -173,6 +228,7 @@ def create_app(
     app.state.arduino_controller = arduino_controller
     app.state.tool_registry = tool_registry
     app.state.mcp_server = None
+    app.state.voice_service = voice_service
     app.state.injection_detector = InjectionDetector()
     app.state.pii_redactor = PIIRedactor()
 
@@ -286,6 +342,11 @@ def create_app(
                 audit_logger=audit_log(),
             )
         return app.state.mcp_server
+
+    def voice() -> VoiceService:
+        if app.state.voice_service is None:
+            app.state.voice_service = VoiceService(audit_logger=audit_log())
+        return app.state.voice_service
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
@@ -635,6 +696,200 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+    @app.get("/api/i18n")
+    def list_i18n():
+        return {
+            "languages": list(SUPPORTED_UI_LANGUAGES),
+            "bundles": get_all_ui_strings(),
+        }
+
+    @app.get("/api/i18n/{language}")
+    def get_i18n(language: str):
+        try:
+            strings = get_ui_strings(language)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"language": language, "strings": strings}
+
+    @app.get("/api/voice/status")
+    def voice_status():
+        return voice().status()
+
+    @app.post("/api/voice/transcribe")
+    async def voice_transcribe(request: Request):
+        body = await request.body()
+        if len(body) > MAX_AUDIO_BYTES + 65536:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio upload exceeds maximum size of {MAX_AUDIO_BYTES} bytes",
+            )
+        filename, audio_bytes, fields = _extract_audio_upload(
+            request.headers.get("content-type", ""),
+            dict(request.headers),
+            body,
+        )
+        if not audio_bytes:
+            raise HTTPException(status_code=400, detail="Audio file is empty")
+        if len(audio_bytes) > MAX_AUDIO_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio file exceeds maximum size of {MAX_AUDIO_BYTES} bytes",
+            )
+        ext = Path(filename).suffix.lower()
+        if ext not in ALLOWED_AUDIO_EXTENSIONS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported audio format {ext!r}. Allowed: {', '.join(sorted(ALLOWED_AUDIO_EXTENSIONS))}",
+            )
+        lang_code = (fields.get("language") or request.query_params.get("language") or "eng").strip().lower()
+        if not config.is_supported_language(lang_code):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported language {lang_code!r}. Supported: {', '.join(config.SUPPORTED_LANGUAGES)}",
+            )
+        try:
+            return voice().transcribe(audio_bytes, filename=filename, language=lang_code)
+        except VoiceUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except VoiceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/voice/synthesize")
+    def voice_synthesize(req: VoiceSynthesizeRequest):
+        cleaned = (req.text or "").strip()
+        if not cleaned:
+            raise HTTPException(status_code=400, detail="Text to synthesize cannot be empty")
+        if len(cleaned) > MAX_TTS_CHARS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Text exceeds maximum length of {MAX_TTS_CHARS} characters",
+            )
+        lang_code = (req.language or "eng").strip().lower()
+        if not config.is_supported_language(lang_code):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported language {lang_code!r}. Supported: {', '.join(config.SUPPORTED_LANGUAGES)}",
+            )
+        try:
+            result = voice().synthesize(cleaned, language=lang_code)
+        except VoiceUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except VoiceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return Response(
+            content=result["wav_bytes"],
+            media_type="audio/wav",
+            headers={
+                "X-Voice-Engine": str(result.get("engine", "")),
+                "X-Voice-Name": str(result.get("voice", "")),
+                "X-Voice-Fallback": "true" if result.get("fallback_used") else "false",
+            },
+        )
+
+    @app.post("/api/voice/chat")
+    async def voice_chat(request: Request):
+        t0 = time.perf_counter()
+        body = await request.body()
+        if len(body) > MAX_AUDIO_BYTES + 65536:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio upload exceeds maximum size of {MAX_AUDIO_BYTES} bytes",
+            )
+        filename, audio_bytes, fields = _extract_audio_upload(
+            request.headers.get("content-type", ""),
+            dict(request.headers),
+            body,
+        )
+        if not audio_bytes:
+            raise HTTPException(status_code=400, detail="Audio file is empty")
+        if len(audio_bytes) > MAX_AUDIO_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio file exceeds maximum size of {MAX_AUDIO_BYTES} bytes",
+            )
+        ext = Path(filename).suffix.lower()
+        if ext not in ALLOWED_AUDIO_EXTENSIONS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported audio format {ext!r}. Allowed: {', '.join(sorted(ALLOWED_AUDIO_EXTENSIONS))}",
+            )
+        lang_code = (fields.get("language") or request.query_params.get("language") or "eng").strip().lower()
+        if not config.is_supported_language(lang_code):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported language {lang_code!r}. Supported: {', '.join(config.SUPPORTED_LANGUAGES)}",
+            )
+        session_id = (fields.get("session_id") or "default").strip() or "default"
+        speak_raw = (fields.get("speak") or request.query_params.get("speak") or "false").strip().lower()
+        want_speak = speak_raw in ("1", "true", "yes", "on")
+
+        try:
+            stt_res = voice().transcribe(audio_bytes, filename=filename, language=lang_code)
+        except VoiceUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except VoiceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        transcript = stt_res["text"].strip()
+        if not transcript:
+            raise HTTPException(status_code=400, detail="No speech detected in audio")
+
+        try:
+            chat_res = service().ask(transcript, language=lang_code, session_id=session_id)
+        except LLMUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        reply_text = chat_res.reply if hasattr(chat_res, "reply") else chat_res["reply"]
+        reply_lang = chat_res.language if hasattr(chat_res, "language") else chat_res["language"]
+        citations = chat_res.citations if hasattr(chat_res, "citations") else chat_res.get("citations", [])
+        sec_info = chat_res.security if hasattr(chat_res, "security") else chat_res.get("security")
+        tool_info = chat_res.tool_used if hasattr(chat_res, "tool_used") else chat_res.get("tool_used")
+        k_source = chat_res.knowledge_source if hasattr(chat_res, "knowledge_source") else chat_res.get("knowledge_source")
+        outside_docs = (
+            chat_res.outside_indexed_documents
+            if hasattr(chat_res, "outside_indexed_documents")
+            else chat_res.get("outside_indexed_documents", False)
+        )
+
+        audio_b64 = None
+        if want_speak:
+            try:
+                tts_res = voice().synthesize(reply_text[:MAX_TTS_CHARS], language=reply_lang)
+                audio_b64 = base64.b64encode(tts_res["wav_bytes"]).decode("ascii")
+            except (VoiceError, VoiceUnavailableError):
+                audio_b64 = None
+
+        elapsed_ms = _elapsed_ms(t0)
+        audit_log().record(
+            "voice.chat",
+            status="ok",
+            language=reply_lang,
+            session_id=session_id,
+            audio_bytes=len(audio_bytes),
+            transcript_chars=len(transcript),
+            reply_chars=len(reply_text),
+            spoken=audio_b64 is not None,
+            elapsed_ms=elapsed_ms,
+            offline_only=True,
+        )
+        return {
+            "transcript": transcript,
+            "reply": reply_text,
+            "language": reply_lang,
+            "session_id": session_id,
+            "citations": citations,
+            "security": sec_info,
+            "tool_used": tool_info,
+            "knowledge_source": k_source,
+            "outside_indexed_documents": outside_docs,
+            "audio_wav_base64": audio_b64,
+            "offline_only": True,
+            "elapsed_ms": elapsed_ms,
+        }
 
     return app
 

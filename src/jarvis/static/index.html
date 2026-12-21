@@ -149,6 +149,12 @@
   .tools-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .tools-card h4 { margin: 0 0 6px; font-size: 12px; color: var(--text); }
   .tools-meta { color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .voice-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .voice-btn:hover { border-color: var(--accent); }
+  .voice-btn.recording { background: #3b171b; border-color: var(--danger); color: #ffb3ba; }
+  .speak-btn { margin-top: 6px; padding: 3px 8px; font-size: 11px; border-radius: 6px; background: var(--panel); color: var(--muted); border: 1px solid var(--border); cursor: pointer; }
+  .speak-btn:hover { color: var(--text); border-color: var(--accent); }
+  .voice-notice { margin-top: 6px; font-size: 11px; color: var(--muted); line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -157,7 +163,7 @@
     <div class="logo">J</div>
     <div>
       <h1>OFFLINE JARVIS</h1>
-      <div class="sub">Local AI &middot; Internet not required</div>
+      <div class="sub" data-i18n="header_subtitle">Local AI &middot; Internet not required</div>
     </div>
   </div>
   <div class="status">
@@ -167,14 +173,14 @@
     <span class="badge" id="ramBadge">RAM: &hellip;</span>
     <span class="badge" id="docsBadge">Docs: 0</span>
     <span class="badge ok" id="securityBadge">Security: active</span>
-    <label class="badge" for="lang">Language</label>
+    <label class="badge" for="lang" data-i18n="language_label">Language</label>
     <select id="lang" aria-label="Language">
       <option value="eng">English</option>
       <option value="amh">አማርኛ</option>
       <option value="orm">Afaan Oromo</option>
       <option value="tir">ትግርኛ</option>
     </select>
-    <button id="newChat" type="button">New Chat</button>
+    <button id="newChat" type="button" data-i18n="new_chat">New Chat</button>
   </div>
 </header>
 
@@ -182,14 +188,14 @@
   <div class="docbar-inner">
     <details id="docDrawer">
       <summary>
-        <span class="docbar-title">Document Library</span>
+        <span class="docbar-title" data-i18n="doc_library_title">Document Library</span>
         <span class="sub" id="docSummary">0 documents indexed locally</span>
       </summary>
       <div class="docbar-body">
         <div class="docbar-top">
           <div class="doc-upload">
             <input id="docFile" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.bmp,.tiff,.webp" aria-label="Choose document to upload">
-            <button id="uploadBtn" type="button">Upload</button>
+            <button id="uploadBtn" type="button" data-i18n="upload_btn">Upload</button>
           </div>
         </div>
         <div id="uploadStatus" role="status"></div>
@@ -203,21 +209,26 @@
   <div class="toolsbar-inner">
     <details id="toolsDrawer">
       <summary>
-        <span><strong>Local Tools &amp; Scheduler</strong></span>
+        <span><strong data-i18n="tools_drawer_title">Local Tools &amp; Scheduler</strong></span>
         <span class="sub" id="toolsSummary">Loading local tools&hellip;</span>
       </summary>
       <div class="tools-grid">
         <div class="tools-card">
-          <h4>Local MCP Tools</h4>
+          <h4 data-i18n="mcp_tools_heading">Local MCP Tools</h4>
           <div class="tools-meta" id="toolsListMeta">Checking registered tools&hellip;</div>
         </div>
         <div class="tools-card">
-          <h4>Scheduled Tasks</h4>
+          <h4 data-i18n="scheduled_tasks_heading">Scheduled Tasks</h4>
           <div class="tools-meta" id="tasksListMeta">Checking scheduled tasks&hellip;</div>
         </div>
         <div class="tools-card">
-          <h4>Arduino Serial</h4>
+          <h4 data-i18n="arduino_heading">Arduino Serial</h4>
           <div class="tools-meta" id="arduinoMeta">Checking serial controller&hellip;</div>
+        </div>
+        <div class="tools-card">
+          <h4 data-i18n="voice_status_heading">Offline Voice (STT &amp; TTS)</h4>
+          <div class="tools-meta" id="voiceMeta">Checking local voice engines&hellip;</div>
+          <div class="voice-notice" id="voiceNotice" data-i18n="voice_limitation_notice">English voice (STT &amp; TTS) is primary offline. Amharic, Afaan Oromo, and Tigrinya voice support is limited/experimental or uses fallback voices.</div>
         </div>
       </div>
     </details>
@@ -227,18 +238,19 @@
 <main>
   <div id="thread">
     <div class="empty" id="empty">
-      <h2>Good day, sir.</h2>
-      <div>Ask me anything in English, Amharic, Afaan Oromo or Tigrinya.</div>
+      <h2 data-i18n="empty_greeting">Good day, sir.</h2>
+      <div data-i18n="empty_prompt">Ask me anything in English, Amharic, Afaan Oromo or Tigrinya.</div>
     </div>
   </div>
 </main>
 
 <footer>
   <form id="form">
-    <textarea id="input" rows="1" placeholder="Message JARVIS&hellip;" aria-label="Message"></textarea>
-    <button class="primary" id="send" type="submit">Send</button>
+    <textarea id="input" rows="1" placeholder="Message JARVIS..." data-i18n-placeholder="input_placeholder" aria-label="Message"></textarea>
+    <button class="voice-btn" id="micBtn" type="button" data-i18n="mic_start" title="Push-to-Talk (offline speech-to-text)">Speak</button>
+    <button class="primary" id="send" type="submit" data-i18n="send_btn">Send</button>
   </form>
-  <div class="hint">Enter to send &middot; Shift+Enter for a new line &middot; Runs locally on this computer</div>
+  <div class="hint" data-i18n="input_hint">Enter to send &middot; Shift+Enter for a new line &middot; Runs locally on this computer</div>
 </footer>
 
 <script>
@@ -573,6 +585,18 @@
       tn.textContent = "Tool: " + toolUsed.tool + " (" + (toolUsed.status || "ok") + ")";
       wrap.appendChild(tn);
     }
+    if (role === "bot" && !isError && text && text.trim()) {
+      var speakBtn = document.createElement("button");
+      speakBtn.type = "button";
+      speakBtn.className = "speak-btn";
+      speakBtn.textContent = tStr("speak_btn", "Read aloud");
+      (function (replyText, btnEl) {
+        btnEl.addEventListener("click", function () {
+          playTts(replyText, lang.value, btnEl);
+        });
+      })(text, speakBtn);
+      wrap.appendChild(speakBtn);
+    }
     if (meta) {
       var m = document.createElement("div");
       m.className = "meta";
@@ -713,6 +737,194 @@
     });
   }
 
+  var i18nBundles = {};
+  var micBtn = document.getElementById("micBtn");
+  var voiceMeta = document.getElementById("voiceMeta");
+  var voiceNotice = document.getElementById("voiceNotice");
+  var mediaRecorder = null;
+  var recordedChunks = [];
+  var isRecording = false;
+  var currentAudio = null;
+
+  function tStr(key, fallback) {
+    var code = (lang && lang.value) || "eng";
+    var bundle = i18nBundles[code] || i18nBundles.eng || {};
+    return bundle[key] || fallback || key;
+  }
+
+  function applyLocalization(code) {
+    var bundle = i18nBundles[code] || i18nBundles.eng;
+    if (!bundle) return;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (key && bundle[key]) {
+        el.textContent = bundle[key];
+      }
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-placeholder");
+      if (key && bundle[key]) {
+        el.setAttribute("placeholder", bundle[key]);
+      }
+    });
+    if (micBtn && !isRecording) {
+      micBtn.textContent = bundle.mic_start || "Speak";
+    }
+    if (offlineBadge && offlineBadge.textContent) {
+      offlineBadge.textContent = "● " + (bundle.offline_badge || "Offline mode");
+    }
+  }
+
+  function loadI18n() {
+    return fetch("/api/i18n").then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.bundles) {
+        i18nBundles = data.bundles;
+        applyLocalization(lang.value);
+      }
+    }).catch(function () {});
+  }
+
+  function refreshVoiceStatus() {
+    if (!voiceMeta) return;
+    fetch("/api/voice/status").then(function (r) { return r.json(); }).then(function (v) {
+      var sttState = v.stt && v.stt.available ? ("STT: " + v.stt.engine + " (ready)") : "STT: unavailable";
+      var ttsState = v.tts && v.tts.available ? ("TTS: " + v.tts.engine + " (ready)") : "TTS: unavailable";
+      voiceMeta.textContent = sttState + " · " + ttsState;
+      if (voiceNotice && v.notice && lang.value === "eng") {
+        voiceNotice.textContent = v.notice;
+      }
+    }).catch(function () {
+      voiceMeta.textContent = "Offline voice status unavailable.";
+    });
+  }
+
+  function playTts(text, language, btnEl) {
+    if (!text || !text.trim()) return;
+    if (currentAudio) {
+      try { currentAudio.pause(); } catch (e) {}
+      currentAudio = null;
+    }
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = tStr("speaking_btn", "Playing...");
+    }
+    fetch("/api/voice/synthesize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text.slice(0, 2000), language: language || "eng" })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var audio = new Audio(url);
+      currentAudio = audio;
+      audio.onended = function () {
+        URL.revokeObjectURL(url);
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = tStr("speak_btn", "Read aloud");
+        }
+      };
+      audio.onerror = function () {
+        URL.revokeObjectURL(url);
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = tStr("speak_btn", "Read aloud");
+        }
+      };
+      audio.play().catch(function () {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = tStr("speak_btn", "Read aloud");
+        }
+      });
+    }).catch(function (err) {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = tStr("speak_btn", "Read aloud");
+      }
+      addMessage("bot", "Voice synthesis failed: " + err, null, true);
+    });
+  }
+
+  function toggleMicRecording() {
+    if (busy) return;
+    if (isRecording && mediaRecorder) {
+      mediaRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      addMessage("bot", tStr("mic_unavailable", "Microphone unavailable or permission denied in this browser."), null, true);
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      recordedChunks = [];
+      var mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) : new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = function (ev) {
+        if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = function () {
+        isRecording = false;
+        stream.getTracks().forEach(function (tr) { tr.stop(); });
+        if (micBtn) {
+          micBtn.classList.remove("recording");
+          micBtn.textContent = tStr("mic_transcribing", "Transcribing...");
+          micBtn.disabled = true;
+        }
+        var blobType = (mediaRecorder && mediaRecorder.mimeType) || "audio/webm";
+        var ext = blobType.indexOf("ogg") !== -1 ? "ogg" : (blobType.indexOf("wav") !== -1 ? "wav" : "webm");
+        var blob = new Blob(recordedChunks, { type: blobType });
+        var fd = new FormData();
+        fd.append("file", blob, "recording." + ext);
+        fd.append("language", lang.value);
+        fetch("/api/voice/transcribe", { method: "POST", body: fd })
+          .then(function (r) {
+            return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
+          })
+          .then(function (res) {
+            if (!res.ok) {
+              var detail = res.body && res.body.detail ? res.body.detail : "Transcription failed";
+              addMessage("bot", "Voice transcription error (" + res.status + "): " + detail, null, true);
+              return;
+            }
+            if (res.body && res.body.text) {
+              input.value = res.body.text;
+              sendMessage();
+            }
+          })
+          .catch(function (err) {
+            addMessage("bot", "Voice transcription failed: " + err, null, true);
+          })
+          .then(function () {
+            if (micBtn) {
+              micBtn.disabled = false;
+              micBtn.textContent = tStr("mic_start", "Speak");
+            }
+          });
+      };
+      isRecording = true;
+      if (micBtn) {
+        micBtn.classList.add("recording");
+        micBtn.textContent = tStr("mic_stop", "Stop");
+      }
+      mediaRecorder.start();
+    }).catch(function () {
+      addMessage("bot", tStr("mic_unavailable", "Microphone unavailable or permission denied in this browser."), null, true);
+    });
+  }
+
+  if (micBtn) {
+    micBtn.addEventListener("click", toggleMicRecording);
+  }
+  lang.addEventListener("change", function () {
+    applyLocalization(lang.value);
+    refreshVoiceStatus();
+  });
+
+  loadI18n();
+  refreshVoiceStatus();
   refreshHealth();
   refreshDocuments();
   refreshToolsStatus();

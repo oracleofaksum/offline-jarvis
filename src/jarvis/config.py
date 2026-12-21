@@ -33,6 +33,7 @@ OPUS_PREFIXES = {
 
 TRANSLATOR_TO_EN_DIR = MODELS_DIR / "ethio-five-to-en"
 TRANSLATOR_FROM_EN_DIR = MODELS_DIR / "ethio-five-from-en"
+WHISPER_MODEL_DIR = Path(os.environ.get("JARVIS_WHISPER_MODEL_DIR", str(MODELS_DIR / "whisper-tiny")))
 
 OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "llama3.2:3b"
